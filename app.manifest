@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# anti911 shell v3 (no-art)
+# anti911 shell v3 (no-art) + pkgq 2
 
 CACHE:
 ./
@@ -68,6 +68,7 @@ css/ps4/userland.js
 css/worker.js
 css/workers.js
 goldhen_2.4b18.14.bin
+pkgq_launcher.bin
 slopkit/afterglow.js
 slopkit/chain_lapse.js
 slopkit/core.js
