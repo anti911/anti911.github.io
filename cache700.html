@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru" manifest="700.manifest">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>&#8203;</title>
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: #050507;
+  background-image: -webkit-radial-gradient(50% 45%, circle, #15151d 0%, #050507 62%);
+  background-image: radial-gradient(circle at 50% 45%, #15151d 0%, #050507 62%);
+  color: #f2f2f5; font-family: "SST", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-user-select: none;
+}
+#stage {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+}
+.orb { position: relative; width: 220px; height: 220px; }
+.orb svg { position: absolute; left: 0; top: 0; width: 220px; height: 220px; }
+.track { fill: none; stroke: #1d1d26; stroke-width: 3; }
+.arc {
+  fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 0 604;
+  -webkit-transform: rotate(-90deg); transform: rotate(-90deg);
+  -webkit-transform-origin: 110px 110px; transform-origin: 110px 110px;
+  -webkit-transition: stroke-dasharray .3s, stroke .4s; transition: stroke-dasharray .3s, stroke .4s;
+}
+.pct { position: absolute; left: 0; top: 0; width: 220px; line-height: 220px; text-align: center;
+  font-size: 34px; font-weight: 200; letter-spacing: 2px; color: #f2f2f5; }
+.label { margin-top: 46px; height: 28px; font-size: 22px; font-weight: 300;
+  letter-spacing: 6px; text-transform: uppercase; color: #8b8b99; }
+body.done .arc { stroke: #3ddc97; }
+body.done .label, body.done .pct { color: #3ddc97; }
+body.fail .arc { stroke: #ff5c6c; stroke-dasharray: 604 0; }
+body.fail .label, body.fail .pct { color: #ff5c6c; }
+</style>
+<script>
+(function () {
+  var C = 604; // ring circumference (2*pi*96)
+  var pct = 0, finished = false;
+
+  function ui(p, text, cls) {
+    var arc = document.getElementById("arc");
+    var pe = document.getElementById("pct");
+    var le = document.getElementById("label");
+    if (!arc) return;
+    if (p !== null) {
+      pct = p;
+      arc.setAttribute("style", "stroke-dasharray:" + Math.round(C * p / 100) + " " + C);
+      pe.textContent = p + "%";
+    }
+    if (text !== undefined) le.textContent = text;
+    if (cls) document.body.className = cls;
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    ui(100, "", "done");
+    try { localStorage.cachedB = "yes"; } catch (e) {}
+    try { if (window.history && window.history.replaceState) window.history.replaceState({}, "", "index.html"); } catch (e) {}
+    setTimeout(function () { window.location.replace("index.html"); }, 250);
+  }
+
+  function fail() {
+    if (finished) return;
+    ui(null, "Нет сети", "fail");
+    document.getElementById("pct").textContent = "!";
+  }
+
+  window.addEventListener("DOMContentLoaded", function () { ui(pct, ""); });
+
+  var ac = window.applicationCache;
+  if (!ac) { window.addEventListener("DOMContentLoaded", fail); return; }
+
+  ac.addEventListener("progress", function (e) {
+    if (e && e.lengthComputable && e.total > 0) ui(Math.round(e.loaded / e.total * 100));
+  }, false);
+  ac.addEventListener("cached", finish, false);
+  ac.addEventListener("noupdate", finish, false);
+  ac.addEventListener("updateready", function () { try { ac.swapCache(); } catch (e) {} finish(); }, false);
+  ac.addEventListener("error", fail, false);
+  ac.addEventListener("obsolete", fail, false);
+})();
+</script>
+</head>
+<body>
+<div id="stage">
+  <div class="orb">
+    <svg viewBox="0 0 220 220">
+      <circle class="track" cx="110" cy="110" r="96"></circle>
+      <circle id="arc" class="arc" cx="110" cy="110" r="96"></circle>
+    </svg>
+    <div id="pct" class="pct">0%</div>
+  </div>
+  <div id="label" class="label"></div>
+</div>
+</body>
+</html>

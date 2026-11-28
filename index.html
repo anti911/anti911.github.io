@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>&#8203;</title>
+<!-- UI shell. Exploit chain: PSFree / Lapse / SlopKit / afterglow (AGPL-3.0), GoldHEN by SiSTRo, host by laroping. -->
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  var m = ua.match(/PlayStation 4[ /]([\d.]+)/i);
+  var fw = m ? m[1] : "";
+  var num = fw ? parseFloat(fw) : 0;
+  var cachePage = null;
+  if (num === 5.05 || num === 5.07) cachePage = "cache505.html";
+  else if (num >= 7.00 && num <= 8.52) cachePage = "cache700.html";
+  else if (num >= 9.00 && num <= 9.60) cachePage = "cache900.html";
+  else if (num >= 10.00 && num <= 11.02) cachePage = "cachecss.html";
+  else if (num >= 11.50 && num <= 14.02) cachePage = "cacheslopkit.html";
+  window.__FW__ = fw;
+  window.__FWNUM__ = num;
+  if (cachePage && window.applicationCache && window.applicationCache.status == 0) {
+    window.location.replace(cachePage);
+  }
+})();
+</script>
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: #050507;
+  background-image: -webkit-radial-gradient(50% 45%, circle, #15151d 0%, #050507 62%);
+  background-image: radial-gradient(circle at 50% 45%, #15151d 0%, #050507 62%);
+  color: #f2f2f5;
+  font-family: "SST", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+}
+#stage {
+  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+}
+.orb { position: relative; width: 220px; height: 220px; }
+.orb svg { position: absolute; left: 0; top: 0; width: 220px; height: 220px; }
+.track { fill: none; stroke: #1d1d26; stroke-width: 3; }
+.arc {
+  fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 120 560;
+  -webkit-transform-origin: 110px 110px; transform-origin: 110px 110px;
+  -webkit-animation: spin 1.4s linear infinite; animation: spin 1.4s linear infinite;
+  -webkit-transition: stroke .4s, stroke-dasharray .6s; transition: stroke .4s, stroke-dasharray .6s;
+}
+.glow {
+  position: absolute; left: 50%; top: 50%; width: 140px; height: 140px;
+  margin: -70px 0 0 -70px; border-radius: 50%;
+  background: -webkit-radial-gradient(center, circle, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 70%);
+  background: radial-gradient(circle, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 70%);
+  -webkit-animation: breathe 2.4s ease-in-out infinite; animation: breathe 2.4s ease-in-out infinite;
+}
+.mark { stroke: #ffffff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; -webkit-transition: opacity .4s; transition: opacity .4s; }
+.mark.logo { opacity: .9; }
+.label {
+  margin-top: 46px; height: 28px; font-size: 22px; font-weight: 300;
+  letter-spacing: 6px; text-transform: uppercase; color: #8b8b99;
+  -webkit-transition: color .4s, opacity .4s; transition: color .4s, opacity .4s;
+}
+.sub { margin-top: 10px; height: 18px; font-size: 14px; letter-spacing: 3px; color: #4d4d5a; }
+
+body.done .arc { stroke: #3ddc97; stroke-dasharray: 700 0; -webkit-animation: none; animation: none; }
+body.done .glow { background: -webkit-radial-gradient(center, circle, rgba(61,220,151,.18) 0%, rgba(61,220,151,0) 70%);
+  background: radial-gradient(circle, rgba(61,220,151,.18) 0%, rgba(61,220,151,0) 70%); }
+body.done .label { color: #3ddc97; }
+body.done .mark.logo, body.fail .mark.logo { opacity: 0; }
+body.done .mark.ok { opacity: 1; stroke: #3ddc97; }
+
+body.fail .arc { stroke: #ff5c6c; stroke-dasharray: 700 0; -webkit-animation: none; animation: none; }
+body.fail .glow { background: -webkit-radial-gradient(center, circle, rgba(255,92,108,.16) 0%, rgba(255,92,108,0) 70%);
+  background: radial-gradient(circle, rgba(255,92,108,.16) 0%, rgba(255,92,108,0) 70%); }
+body.fail .label { color: #ff5c6c; }
+body.fail .mark.x { opacity: 1; stroke: #ff5c6c; }
+
+@-webkit-keyframes spin { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@-webkit-keyframes breathe { 0%,100% { opacity: .5; -webkit-transform: scale(.92); } 50% { opacity: 1; -webkit-transform: scale(1.05); } }
+@keyframes breathe { 0%,100% { opacity: .5; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.05); } }
+
+/* exploit writes here; kept invisible */
+#msgs { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="orb">
+    <div class="glow"></div>
+    <svg viewBox="0 0 220 220">
+      <circle class="track" cx="110" cy="110" r="96"></circle>
+      <circle class="arc" cx="110" cy="110" r="96"></circle>
+      <!-- logo: abstract play mark -->
+      <path class="mark logo" d="M96 84 L132 110 L96 136 Z"></path>
+      <path class="mark ok" d="M86 112 L104 130 L136 92"></path>
+      <path class="mark x" d="M92 92 L128 128 M128 92 L92 128"></path>
+    </svg>
+  </div>
+  <div id="label" class="label"></div>
+  <div id="sub" class="sub"></div>
+</div>
+<div id="msgs"></div>
+
+<script>
+(function () {
+  var num = window.__FWNUM__ || 0;
+  var fw = window.__FW__ || "";
+  var label = document.getElementById("label");
+  var sub = document.getElementById("sub");
+  var msgEl = document.getElementById("msgs");
+  var finished = false;
+
+  function setState(cls, text, note) {
+    if (finished) return;
+    if (cls) { finished = true; document.body.className = cls; }
+    label.textContent = text || "";
+    sub.textContent = note || "";
+  }
+
+  // exploit errors come through alert(); show them in the UI instead of a popup
+  window.alert = function (m) {
+    try { console.log(m); } catch (e) {}
+    setState("fail", "Перезагрузи", "и попробуй ещё раз");
+  };
+
+  function loadScript(src, isModule, onLoad) {
+    var s = document.createElement("script");
+    if (isModule) s.type = "module";
+    s.src = src;
+    if (onLoad) s.onload = onLoad;
+    document.body.appendChild(s);
+  }
+
+  var supported = true;
+  if (num === 5.05 || num === 5.07) loadScript("505/exploit.js", false);
+  else if (num >= 7.00 && num <= 8.52) loadScript("700/alert.js", true);
+  else if (num >= 9.00 && num <= 9.60) loadScript("900/alert.js", true);
+  else if (num >= 10.00 && num <= 11.02) {
+    loadScript("css/main.js", false, function () {
+      setTimeout(function () { if (typeof doJb === "function") doJb(); }, 300);
+    });
+  }
+  else if (num === 11.50 || num === 11.52) loadScript("slopkit/chain_lapse.js", true);
+  else if (num >= 12.00 && num <= 14.02) loadScript("slopkit/jb.js", true);
+  else {
+    supported = false;
+    setState("fail", fw ? "FW " + fw : "Только PS4", fw ? "не поддерживается" : "");
+  }
+  if (!supported) return;
+
+  function check() {
+    var t = msgEl.textContent || msgEl.innerText || "";
+    if (t.indexOf("Loaded") !== -1) { setState("done", "Готово", t.indexOf("Already") !== -1 ? "уже активен" : ""); return true; }
+    if (t.indexOf("Failed") !== -1 || t.indexOf("No offsets") !== -1) { setState("fail", "Перезагрузи", "и попробуй ещё раз"); return true; }
+    return false;
+  }
+  if (window.MutationObserver) {
+    var obs = new MutationObserver(function () { if (check()) obs.disconnect(); });
+    obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
+  } else {
+    var iv = setInterval(function () { if (check()) clearInterval(iv); }, 300);
+  }
+})();
+</script>
+</body>
+</html>
