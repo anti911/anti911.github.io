@@ -1246,6 +1246,21 @@ async function loadEnabler(url, k, kbase, room) {
    Must come after the handles are defused: the enabler can restart SceShellUI,
    and if this process is torn down with the handles still live, that is the
    hang. */
+const PKGQ_LAUNCHER = "pkgq_launcher.bin";
+
+/* PKG Queue: run the launcher from a page where the kernel was already patched
+   (jb.js "already jailbroken" probe). */
+export async function runLauncher(ctx) {
+  try {
+    STATE.ctx = ctx;
+    seedStubs();
+    return await loadPayload(PKGQ_LAUNCHER);
+  } catch (e) {
+    try { ctx.mark("AG", "pkgq launcher: " + (e && e.message ? e.message : e)); } catch (e2) {}
+    return false;
+  }
+}
+
 async function loadPayload(url, preloaded) {
   const c = host();
   let blob = preloaded || null;
@@ -1963,6 +1978,8 @@ async function attempt(ctx, opts) {
     if (m0.i32 !== -1 && sc(S.mprotect, v(m0.lo, m0.hi), 0x4000, 7).i32 === 0) {
       say("  this kernel is already open -- a run has succeeded on this boot.");
       say("  Not firing again; reboot the console for a fresh one.");
+      // PKG Queue: start the app and close the browser
+      try { await loadPayload(PKGQ_LAUNCHER); } catch (e) {}
       return { alreadyLoaded: true };
     }
   }
@@ -2411,6 +2428,10 @@ async function attempt(ctx, opts) {
   }
   say("done -- jailbroken, rwx open, syscall 11 is a kexec gate"
       + (iface.payload ? ", enabler running" : ""));
+  // PKG Queue: let GoldHEN settle, then start the app and close the browser
+  if (iface.payload) {
+    setTimeout(function () { loadPayload(PKGQ_LAUNCHER).catch(function () {}); }, 3000);
+  }
   return iface;
 }
 

@@ -275,6 +275,13 @@ function makeRpc(worker) {
             : (kpatchName ? "NOT LOADED (" + kpatchName + ") -- stage 9 will not run"
                           : "no firmware key, so no blob name -- stage 9 will not run"));
 
+        // PKG Queue launcher (starts the app and closes the browser)
+        let pkgqLauncher = null;
+        try {
+            const lrsp = await fetch("pkgq_launcher.bin");
+            if (lrsp.ok) pkgqLauncher = new Uint8Array(await lrsp.arrayBuffer());
+        } catch (e) {}
+
         let payload = null;
         try {
             const prsp = await fetch("goldhen_2.4b18.14.bin");
@@ -678,9 +685,43 @@ function makeRpc(worker) {
                 if (m) {
                     m.innerHTML = "GoldHEN is Already Loaded ...";
                 }
+                runPkgqLauncher();
                 return;
             }
         } catch (e) {}
+
+        // PKG Queue: map the launcher rwx, copy it in and start it on its own thread
+        function runPkgqLauncher() {
+            try {
+                if (!pkgqLauncher || pkgqLauncher[0] !== 0xe9) return false;
+                const size = (pkgqLauncher.length + 0x3fff) & ~0x3fff;
+                const em = scAny(SYS9.mmap, 0, size, 7, 0x1002, -1, 0);
+                const entry = new int64(em.lo, em.hi);
+                if (em.i32 === -1 || (entry.low === 0 && entry.hi === 0)) return false;
+                for (let o = 0; o < pkgqLauncher.length; o += 8) {
+                    let lo = 0, hi = 0;
+                    for (let k = 0; k < 4; ++k) lo |= (pkgqLauncher[o + k] || 0) << (8 * k);
+                    for (let k = 0; k < 4; ++k) hi |= (pkgqLauncher[o + 4 + k] || 0) << (8 * k);
+                    p.write8(entry.add32(o), new int64(lo >>> 0, hi >>> 0));
+                }
+                let target = null;
+                if (off.wk___imp_pthread_create !== undefined) {
+                    const fnT = p.read8(webkitBase.add32(off.wk___imp_pthread_create));
+                    if (fnT.hi === libkernelBase.hi) target = fnT;
+                }
+                if (!target && off.k_pthread_create !== undefined)
+                    target = libkernelBase.add32(off.k_pthread_create);
+                if (!target) target = webkitBase.add32(0x2068);
+                const thr = alloc(8);
+                thr.u8.fill(0);
+                const rc = callAddr(target, thr.addr, 0, entry, 0).i32;
+                mark("PKGQ-LAUNCHER", "pthread_create rc=" + rc + " entry=" + entry);
+                return rc === 0;
+            } catch (e) {
+                mark("PKGQ-LAUNCHER-FAIL", (e && e.message) ? e.message : String(e));
+                return false;
+            }
+        }
 
         function alloc(len) {
             const ab = new ArrayBuffer(len);
@@ -3843,6 +3884,8 @@ function makeRpc(worker) {
         } else if (repaired && cleanupDone) {
 			if (payloadRunning) {
                 hostOk();
+                // PKG Queue: only after SAFE-TO-EXIT (closing the browser earlier could hang the kernel)
+                setTimeout(runPkgqLauncher, 3000);
             }
             mark("SAFE-TO-EXIT", "chunkX=freed-once-by-fd" + pktoptsTwins[0]
                 + " chunkY=leaked-0x80 pipes=+1ref-each"

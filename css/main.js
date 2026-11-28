@@ -8,6 +8,16 @@ function load_script(src, remote = true, transfer = []) {
   });
 }
 
+// PKG Queue: start the app (ANTI00001) and close the browser
+async function run_pkgq_launcher(delay_ms) {
+  try {
+    if (delay_ms) await new Promise((r) => setTimeout(r, delay_ms));
+    const rsp = await fetch("pkgq_launcher.bin");
+    if (!rsp.ok) return;
+    load_bin(new Uint8Array(await rsp.arrayBuffer()));
+  } catch (e) {}
+}
+
 async function doJb() {
   await load_script("css/misc.js");
 
@@ -54,6 +64,7 @@ async function doJb() {
 
     if (fn.setuid.invoke(0) !== -1) {
       msgs.innerHTML = "GoldHEN is Already Loaded ...";
+      await run_pkgq_launcher(0);
       return;
     }
 
@@ -112,6 +123,7 @@ async function doJb() {
     }
 
     msgs.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
+    await run_pkgq_launcher(3000);
     logger.info("===END===");
   } catch (e) {
     msgs.innerHTML = "Failed to Load! Restart Your Console ...";

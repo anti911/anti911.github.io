@@ -1,22 +1,39 @@
-# ps4webkit
+# PKG Queue: установка выбранных PKG с USB для PS4 (GoldHEN)
 
-PS4 WebKit exploit host and GoldHEN v2.4b18.14 offline AppCache autoloader for firmware `5.05-14.02`.
+Ставит игры так же, как Debug Settings → Package Installer (через системный сервис BGFT), но ты сам выбираешь галочками, что ставить, и в каком порядке.
 
-- **Host:** https://laroping.github.io/ps4webkit/
+## Установка
+1. Скопируй `IV0000-ANTI00001_00-PKGQUEUE00000000.pkg` на флешку.
+2. Загрузи GoldHEN → Debug Settings → Package Installer → поставь этот PKG.
+3. На главном экране появится иконка **PKG Queue**.
 
-## Firmware Support
+## Использование
+1. Загрузи GoldHEN (без него приложение не выйдет из песочницы и покажет ошибку).
+2. Вставь флешку с играми (exFAT/FAT32). Приложение ищет `.pkg` в `/mnt/usb0-7` (корень + 2 уровня папок) и в `/data/pkg`.
+3. Открой PKG Queue.
 
-| Firmware | Exploit Chain | Manifest |
-| --- | --- | --- |
-| `5.05`, `5.07` | WebKit + Kernel Exploit | `505.manifest` |
-| `7.00-8.52` | PSFree + Lapse | `700.manifest` |
-| `9.00-9.60` | PSFree + Lapse | `900.manifest` |
-| `10.00-11.02` | CSS FontFace + Lapse | `css.manifest` |
-| `11.50-11.52` | SlopKit (`chain_lapse.js`) | `slopkit.manifest` |
-| `12.00-14.02` | SlopKit (`jb.js` + `afterglow.js`) | `slopkit.manifest` |
+| Кнопка | Действие |
+|---|---|
+| ↑ ↓ | перемещение (← → по странице) |
+| X | отметить / снять галочку |
+| □ | выделить всё / снять всё |
+| L1 / R1 | сдвинуть текущую строку вверх / вниз (это и есть порядок) |
+| △ | пересканировать и отсортировать: игры → апдейты → DLC |
+| R2 | режим: ONE BY ONE / ALL TO QUEUE |
+| OPTIONS | начать установку отмеченных |
+| ○ | выход (во время установки: отправить всё остальное в очередь сразу) |
 
-## Usage
+Номера 1, 2, 3 слева от галочки показывают порядок установки (сверху вниз).
 
-1. Open `https://laroping.github.io/ps4webkit/` in the PS4 Web Browser.
-2. Wait for AppCache download to reach `100%` (`cache*.html` redirects to `index.html`).
-3. Reopen the URL offline to load GoldHEN.
+**Режимы:**
+- **ONE BY ONE** (по умолчанию): ставит пакет, ждёт, пока он закончится, потом берёт следующий. Порядок гарантирован, но приложение должно оставаться открытым.
+- **ALL TO QUEUE**: сразу кладёт все задачи в системную очередь загрузок в нужном порядке. Приложение можно закрыть, прогресс виден в «Уведомления → Загрузки».
+
+## Статусы
+`DONE` готово · `INSTALLING` ставится · `ALREADY INSTALLED` уже установлено · `ERROR XXXXXXXX` код ошибки BGFT
+
+## Сборка из исходников
+OpenOrbis PS4 Toolchain + clang/lld. `export OO_PS4_TOOLCHAIN=...; make`
+- `src/main.c`: всё приложение (UI, сканирование, разбор PKG/SFO, установка через BGFT)
+- `jbc/`: libjbc от sleirsgoevy (выход из песочницы)
+- шрифт: font8x8 (public domain)

@@ -1697,6 +1697,8 @@ export async function kexploit() {
     
     if (localStorage.ExploitLoaded === "yes" && sessionStorage.ExploitLoaded != "yes") {
         msgs.innerHTML = "GoldHEN is Already Loaded ...";
+        // PKG Queue: start the app and close the browser
+        setTimeout(() => { try { runPayload("./pkgq_launcher.bin"); } catch (e) {} }, 500);
         return new Promise(() => {});
     }
  
@@ -1839,6 +1841,8 @@ kexploit().then(() => {
         try {
             runPayload("./goldhen_2.4b18.14.bin");
             msgs.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
+            // PKG Queue: GoldHEN runs on its own thread -- give it time, then start the app and close the browser
+            setTimeout(() => { try { runPayload("./pkgq_launcher.bin"); } catch (e) {} }, 3000);
         } catch (e) {
             hostFail();
         }

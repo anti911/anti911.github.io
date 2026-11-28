@@ -1,11 +1,12 @@
 CACHE MANIFEST
-# PS4Hub v1.27 rev11 + shell 1
+# PS4Hub v1.27 rev11 + shell 1 + pkgq 2
 
 CACHE:
 ./
 index.html
 style.css
 goldhen_2.4b18.14.bin
+pkgq_launcher.bin
 700/alert.js
 700/config.js
 700/lapse.js

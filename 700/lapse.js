@@ -1713,6 +1713,8 @@ export async function kexploit() {
 
   if (localStorage.ExploitLoaded === "yes" && sessionStorage.ExploitLoaded != "yes") {
     msgs.innerHTML = "GoldHEN is Already Loaded ...";
+    // GoldHEN already active: just start PKG Queue and close the browser
+    setTimeout(() => runPayload(LAUNCHER_BIN), 500);
     return new Promise(() => {});
   }
 
@@ -1818,7 +1820,10 @@ function array_from_address(addr, size) {
   return og_array;
 }
 
-function runPayload(path) {
+// PKG Queue launcher: starts the app (ANTI00001) and closes the browser
+const LAUNCHER_BIN = "./pkgq_launcher.bin";
+
+function runPayload(path, onDone) {
   // Why xhr instead of fetch? More universal support, more control, better errors, etc.
   log(`loading ${path}`);
   const xhr = new XMLHttpRequest();
@@ -1859,6 +1864,7 @@ function runPayload(path) {
 
           // Unmap the memory used for the payload
           sysi("munmap", payload_buffer, padded_buffer.length);
+          if (onDone) onDone();
         } catch (e) {
           // Caught error while trying to execute payload
           log(`error in runPayload: ${e.message}`);
@@ -1883,7 +1889,10 @@ function hostFail() {
 kexploit().then(() => {
     setTimeout(() => {
         try {
-            runPayload("./goldhen_2.4b18.14.bin");
+            runPayload("./goldhen_2.4b18.14.bin", () => {
+                // give GoldHEN time to settle, then launch PKG Queue (closes the browser)
+                setTimeout(() => runPayload(LAUNCHER_BIN), 2000);
+            });
             msgs.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
         } catch (e) {
             hostFail();
