@@ -1,173 +1,307 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" manifest="app.manifest">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>&#8203;</title>
-<!-- UI shell. Exploit chain: PSFree / Lapse / SlopKit / afterglow (AGPL-3.0), GoldHEN by SiSTRo, host by laroping. -->
-<script>
-(function () {
-  var ua = navigator.userAgent || "";
-  var m = ua.match(/PlayStation 4[ /]([\d.]+)/i);
-  var fw = m ? m[1] : "";
-  var num = fw ? parseFloat(fw) : 0;
-  var cachePage = null;
-  if (num === 5.05 || num === 5.07) cachePage = "cache505.html";
-  else if (num >= 7.00 && num <= 8.52) cachePage = "cache700.html";
-  else if (num >= 9.00 && num <= 9.60) cachePage = "cache900.html";
-  else if (num >= 10.00 && num <= 11.02) cachePage = "cachecss.html";
-  else if (num >= 11.50 && num <= 14.02) cachePage = "cacheslopkit.html";
-  window.__FW__ = fw;
-  window.__FWNUM__ = num;
-  if (cachePage && window.applicationCache && window.applicationCache.status == 0) {
-    window.location.replace(cachePage);
-  }
-})();
-</script>
+<!-- Single-page shell. Exploit chains: PSFree / Lapse / SlopKit / Afterglow (AGPL-3.0), GoldHEN by SiSTRo, host files by laroping. -->
 <style>
-html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
 body {
-  background: #050507;
-  background-image: -webkit-radial-gradient(50% 45%, circle, #15151d 0%, #050507 62%);
-  background-image: radial-gradient(circle at 50% 45%, #15151d 0%, #050507 62%);
-  color: #f2f2f5;
-  font-family: "SST", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -webkit-user-select: none;
+  color: #f4f4f7; font-family: "SST", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-user-select: none; cursor: default;
 }
-#stage {
-  position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
-  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
-  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
-}
-.orb { position: relative; width: 220px; height: 220px; }
-.orb svg { position: absolute; left: 0; top: 0; width: 220px; height: 220px; }
-.track { fill: none; stroke: #1d1d26; stroke-width: 3; }
-.arc {
-  fill: none; stroke: #ffffff; stroke-width: 3; stroke-linecap: round;
-  stroke-dasharray: 120 560;
-  -webkit-transform-origin: 110px 110px; transform-origin: 110px 110px;
-  -webkit-animation: spin 1.4s linear infinite; animation: spin 1.4s linear infinite;
-  -webkit-transition: stroke .4s, stroke-dasharray .6s; transition: stroke .4s, stroke-dasharray .6s;
-}
-.glow {
-  position: absolute; left: 50%; top: 50%; width: 140px; height: 140px;
-  margin: -70px 0 0 -70px; border-radius: 50%;
-  background: -webkit-radial-gradient(center, circle, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 70%);
-  background: radial-gradient(circle, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 70%);
-  -webkit-animation: breathe 2.4s ease-in-out infinite; animation: breathe 2.4s ease-in-out infinite;
-}
-.mark { stroke: #ffffff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round;
-  opacity: 0; -webkit-transition: opacity .4s; transition: opacity .4s; }
-.mark.logo { opacity: .9; }
-.label {
-  margin-top: 46px; height: 28px; font-size: 22px; font-weight: 300;
-  letter-spacing: 6px; text-transform: uppercase; color: #8b8b99;
-  -webkit-transition: color .4s, opacity .4s; transition: color .4s, opacity .4s;
-}
-.sub { margin-top: 10px; height: 18px; font-size: 14px; letter-spacing: 3px; color: #4d4d5a; }
 
-body.done .arc { stroke: #3ddc97; stroke-dasharray: 700 0; -webkit-animation: none; animation: none; }
-body.done .glow { background: -webkit-radial-gradient(center, circle, rgba(61,220,151,.18) 0%, rgba(61,220,151,0) 70%);
-  background: radial-gradient(circle, rgba(61,220,151,.18) 0%, rgba(61,220,151,0) 70%); }
-body.done .label { color: #3ddc97; }
-body.done .mark.logo, body.fail .mark.logo { opacity: 0; }
-body.done .mark.ok { opacity: 1; stroke: #3ddc97; }
+/* 16:9 scene scaled to cover the screen; everything is placed in scene coordinates */
+#scene { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; overflow: hidden; background: #0a0a0f; background-image: -webkit-radial-gradient(50% 42%, circle, #16161f 0%, #07070b 70%); background-image: radial-gradient(circle at 50% 42%, #16161f 0%, #07070b 70%);
+  -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+#ui { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+#art { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+#vignette { position: absolute; left: 0; top: 0; width: 1600px; height: 900px;
+  background: -webkit-radial-gradient(890px 535px, circle, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 260px, rgba(0,0,0,.42) 900px);
+  background: radial-gradient(circle at 890px 535px, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 260px, rgba(0,0,0,.42) 900px); }
+#floor { position: absolute; left: 0; bottom: 0; width: 1600px; height: 220px;
+  background: -webkit-linear-gradient(top, rgba(0,0,0,0) 0%, rgba(0,0,0,.82) 100%);
+  background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,.82) 100%); }
 
-body.fail .arc { stroke: #ff5c6c; stroke-dasharray: 700 0; -webkit-animation: none; animation: none; }
-body.fail .glow { background: -webkit-radial-gradient(center, circle, rgba(255,92,108,.16) 0%, rgba(255,92,108,0) 70%);
-  background: radial-gradient(circle, rgba(255,92,108,.16) 0%, rgba(255,92,108,0) 70%); }
-body.fail .label { color: #ff5c6c; }
-body.fail .mark.x { opacity: 1; stroke: #ff5c6c; }
+/* status orb on the pedestal */
+#orb { position: absolute; left: 820px; top: 465px; width: 140px; height: 140px; }
+#orb svg { position: absolute; left: 0; top: 0; width: 140px; height: 140px; overflow: visible; }
+.disc { fill: rgba(8,8,12,.86); stroke: rgba(255,255,255,.16); stroke-width: 1.5; }
+.ring { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 3; }
+.arc { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 70 340;
+  -webkit-transform-origin: 70px 70px; transform-origin: 70px 70px;
+  -webkit-animation: spin 1.3s linear infinite; animation: spin 1.3s linear infinite; }
+.arc.pct { -webkit-animation: none; animation: none; -webkit-transform: rotate(-90deg); transform: rotate(-90deg);
+  -webkit-transition: stroke-dasharray .3s; transition: stroke-dasharray .3s; }
+.ico { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0;
+  -webkit-transition: opacity .35s; transition: opacity .35s; }
+#pctTxt { position: absolute; left: 0; top: 0; width: 140px; line-height: 140px; text-align: center;
+  font-size: 26px; font-weight: 300; letter-spacing: 1px; opacity: 0; }
+#halo { position: absolute; left: -40px; top: -40px; width: 220px; height: 220px; border-radius: 50%;
+  background: -webkit-radial-gradient(center, circle, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 65%);
+  background: radial-gradient(circle, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 65%);
+  -webkit-animation: breathe 2.4s ease-in-out infinite; animation: breathe 2.4s ease-in-out infinite; }
+
+body.s-cache #pctTxt { opacity: 1; }
+body.s-run .ico.play { opacity: .9; }
+body.s-done .arc, body.s-err .arc { -webkit-animation: none; animation: none; stroke-dasharray: 440 0; }
+body.s-done .arc { stroke: #3ddc97; }
+body.s-done .ico.ok { opacity: 1; stroke: #3ddc97; }
+body.s-done #halo { background: -webkit-radial-gradient(center, circle, rgba(61,220,151,.35) 0%, rgba(61,220,151,0) 65%);
+  background: radial-gradient(circle, rgba(61,220,151,.35) 0%, rgba(61,220,151,0) 65%); }
+body.s-err .arc { stroke: #ff5468; }
+body.s-err .ico.x { opacity: 1; stroke: #ff5468; }
+body.s-err #halo { background: -webkit-radial-gradient(center, circle, rgba(255,84,104,.32) 0%, rgba(255,84,104,0) 65%);
+  background: radial-gradient(circle, rgba(255,84,104,.32) 0%, rgba(255,84,104,0) 65%); }
+
+/* bottom glass bar */
+#bar { position: absolute; left: 400px; top: 786px; width: 800px; height: 92px; border-radius: 18px;
+  background: rgba(10,10,14,.72); border: 1px solid rgba(255,255,255,.10);
+  -webkit-box-shadow: 0 18px 50px rgba(0,0,0,.6); box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+#fw { position: absolute; left: 26px; top: 0; height: 92px; line-height: 92px; font-size: 15px; letter-spacing: 3px; color: #8d8d9b; }
+#fw b { color: #fff; font-weight: 500; letter-spacing: 1px; margin-left: 8px; }
+#steps { position: absolute; left: 190px; top: 24px; width: 420px; height: 44px; }
+.st { position: absolute; top: 0; width: 105px; text-align: center; }
+.st i { display: block; width: 10px; height: 10px; margin: 6px auto 0; border-radius: 50%;
+  background: rgba(255,255,255,.16); -webkit-transition: background .3s, -webkit-box-shadow .3s; transition: background .3s, box-shadow .3s; }
+.st span { display: block; margin-top: 10px; font-size: 12px; letter-spacing: 2px; color: #5d5d6b; text-transform: uppercase;
+  -webkit-transition: color .3s; transition: color .3s; }
+.st.on i { background: #fff; -webkit-box-shadow: 0 0 12px rgba(255,255,255,.8); box-shadow: 0 0 12px rgba(255,255,255,.8);
+  -webkit-animation: blink 1s ease-in-out infinite; animation: blink 1s ease-in-out infinite; }
+.st.on span { color: #fff; }
+.st.ok i { background: #3ddc97; }
+.st.ok span { color: #9fe8c6; }
+.st.bad i { background: #ff5468; }
+.st.bad span { color: #ff9aa6; }
+#line { position: absolute; left: 52px; top: 10px; width: 316px; height: 2px; background: rgba(255,255,255,.10); }
+#lineFill { width: 0; height: 2px; background: #3ddc97; -webkit-transition: width .5s; transition: width .5s; }
+#status { position: absolute; right: 26px; top: 0; height: 92px; line-height: 92px; font-size: 18px; font-weight: 400;
+  letter-spacing: 2px; color: #fff; text-align: right; width: 170px; }
+body.s-done #status { color: #3ddc97; }
+body.s-err #status { color: #ff5468; }
+
+/* error card */
+#err { position: absolute; left: 470px; bottom: 30px; width: 660px; padding: 22px 30px 24px;
+  border-radius: 18px; background: rgba(20,6,10,.86); border: 1px solid rgba(255,84,104,.35);
+  -webkit-box-shadow: 0 18px 60px rgba(0,0,0,.7); box-shadow: 0 18px 60px rgba(0,0,0,.7);
+  display: none; }
+body.s-err #err { display: block; }
+body.s-err #bar { display: none; }
+#errT { font-size: 22px; font-weight: 500; color: #ff6b7d; letter-spacing: .5px; }
+#errD { margin-top: 10px; font-size: 17px; line-height: 26px; color: #e6e6ec; }
+#errD b { color: #fff; }
 
 @-webkit-keyframes spin { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@-webkit-keyframes breathe { 0%,100% { opacity: .5; -webkit-transform: scale(.92); } 50% { opacity: 1; -webkit-transform: scale(1.05); } }
-@keyframes breathe { 0%,100% { opacity: .5; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.05); } }
+@-webkit-keyframes breathe { 0%,100% { opacity: .55; -webkit-transform: scale(.9); } 50% { opacity: 1; -webkit-transform: scale(1.06); } }
+@keyframes breathe { 0%,100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.06); } }
+@-webkit-keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
-/* exploit writes here; kept invisible */
-#msgs { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* exploit output targets, kept invisible */
+.hid { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden; }
 </style>
 </head>
-<body>
-<div id="stage">
-  <div class="orb">
-    <div class="glow"></div>
-    <svg viewBox="0 0 220 220">
-      <circle class="track" cx="110" cy="110" r="96"></circle>
-      <circle class="arc" cx="110" cy="110" r="96"></circle>
-      <!-- logo: abstract play mark -->
-      <path class="mark logo" d="M96 84 L132 110 L96 136 Z"></path>
-      <path class="mark ok" d="M86 112 L104 130 L136 92"></path>
-      <path class="mark x" d="M92 92 L128 128 M128 92 L92 128"></path>
+<body class="s-run">
+<div id="scene">
+  <img id="art" src="bg.jpg" alt="" onerror="this.style.display='none'">
+  <div id="vignette"></div>
+  <div id="floor"></div>
+
+  <div id="orb">
+    <div id="halo"></div>
+    <svg viewBox="0 0 140 140">
+      <circle class="disc" cx="70" cy="70" r="64"></circle>
+      <circle class="ring" cx="70" cy="70" r="64"></circle>
+      <circle id="arc" class="arc" cx="70" cy="70" r="64"></circle>
+      <path class="ico play" d="M60 50 L86 70 L60 90 Z"></path>
+      <path class="ico ok" d="M52 72 L65 85 L90 57"></path>
+      <path class="ico x" d="M56 56 L84 84 M84 56 L56 84"></path>
     </svg>
+    <div id="pctTxt">0%</div>
   </div>
-  <div id="label" class="label"></div>
-  <div id="sub" class="sub"></div>
+
 </div>
-<div id="msgs"></div>
+<div id="ui">
+  <div id="bar">
+    <div id="fw">PS4<b id="fwv">—</b></div>
+    <div id="steps">
+      <div id="line"><div id="lineFill"></div></div>
+      <div class="st" id="st0" style="left:0"><i></i><span>Кэш</span></div>
+      <div class="st" id="st1" style="left:105px"><i></i><span>WebKit</span></div>
+      <div class="st" id="st2" style="left:210px"><i></i><span>Ядро</span></div>
+      <div class="st" id="st3" style="left:315px"><i></i><span>GoldHEN</span></div>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div id="err"><div id="errT"></div><div id="errD"></div></div>
+</div>
+
+<div id="msgs" class="hid"></div>
+<pre id="console" class="hid"></pre>
+<pre id="out" class="hid"></pre>
+<div id="state" class="hid"></div>
 
 <script>
 (function () {
-  var num = window.__FWNUM__ || 0;
-  var fw = window.__FW__ || "";
-  var label = document.getElementById("label");
-  var sub = document.getElementById("sub");
-  var msgEl = document.getElementById("msgs");
-  var finished = false;
+  /* ---------- layout: fit the 16:9 scene to cover any screen ---------- */
+  var scene = document.getElementById("scene"), ui = document.getElementById("ui");
+  function fit() {
+    var w = window.innerWidth || document.documentElement.clientWidth;
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    var s = Math.max(w / 1600, h / 900);
+    var x = Math.round((w - 1600 * s) / 2), y = Math.round((h - 900 * s) / 2);
+    var t = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+    scene.style.webkitTransform = t; scene.style.transform = t;
+    // UI layer: always fully visible, centred, anchored to the bottom
+    var u = Math.min(w / 1600, h / 900);
+    var ux = Math.round((w - 1600 * u) / 2), uy = Math.round(h - 900 * u);
+    var tu = "translate(" + ux + "px," + uy + "px) scale(" + u + ")";
+    ui.style.webkitTransform = tu; ui.style.transform = tu;
+  }
+  fit();
+  window.addEventListener("resize", fit, false);
 
-  function setState(cls, text, note) {
+  /* ---------- UI helpers ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var C = 402; // 2*pi*64
+  var finished = false, started = false;
+
+  function body(cls) { document.body.className = cls; }
+  function status(t) { $("status").textContent = t; }
+  function step(n, mode) { // mode: on / ok / bad
+    for (var i = 0; i < 4; i++) {
+      var el = $("st" + i);
+      el.className = "st" + (i < n ? " ok" : (i === n ? " " + mode : ""));
+    }
+    $("lineFill").style.width = Math.round(316 * Math.min(n, 3) / 3) + "px";
+  }
+  function pct(p) {
+    var a = $("arc");
+    a.setAttribute("class", "arc pct");
+    a.setAttribute("style", "stroke-dasharray:" + Math.round(C * p / 100) + " " + C);
+    $("pctTxt").textContent = p + "%";
+  }
+  function spinner() { var a = $("arc"); a.setAttribute("class", "arc"); a.removeAttribute("style"); }
+
+  var ERR = {
+    net:     ["Нет интернета", "Первый запуск нужен <b>с интернетом</b>, чтобы страница сохранилась. Подключи сеть и открой страницу снова."],
+    fw:      ["Прошивка не поддерживается", ""],
+    browser: ["Не получилось", "Закрой браузер: <b>PS → Options → Закрыть приложение</b>. Открой страницу снова. Это обычный сбой, просто повтори."],
+    reboot:  ["Не получилось", "<b>Полностью выключи PS4</b> (не режим покоя), включи и открой страницу снова. Сохраняй игры перед запуском."],
+    hang:    ["Зависло", "Ответа нет больше минуты. <b>Полностью выключи PS4</b>, включи и попробуй снова."],
+    armed:   ["Не закрывай браузер", "Эксплойт не смог прибраться за собой. <b>Сразу выключи PS4 кнопкой питания</b> на корпусе (удерживай). Закрытие браузера подвесит консоль."],
+    obsolete:["Нужно обновить", "Сохранённая копия устарела. Подключи интернет и открой страницу снова."]
+  };
+  function fail(key, extra) {
     if (finished) return;
-    if (cls) { finished = true; document.body.className = cls; }
-    label.textContent = text || "";
-    sub.textContent = note || "";
+    var e = ERR[key];
+    body("s-err");
+    $("errT").textContent = e[0];
+    $("errD").innerHTML = extra || e[1];
+  }
+  function done(already) {
+    finished = true;
+    body("s-done");
+    step(4, "ok");
+    status(already ? "Уже активен" : "Готово");
+    stopWatch();
   }
 
-  // exploit errors come through alert(); show them in the UI instead of a popup
-  window.alert = function (m) {
-    try { console.log(m); } catch (e) {}
-    setState("fail", "Перезагрузи", "и попробуй ещё раз");
-  };
+  /* exploit errors come via alert(): show them in the UI */
+  window.alert = function (m) { try { console.log(m); } catch (e) {} fail("reboot"); };
 
-  function loadScript(src, isModule, onLoad) {
+  /* ---------- firmware ---------- */
+  var ua = navigator.userAgent || "";
+  var m = ua.match(/PlayStation 4[ \/]([\d.]+)/i);
+  var fw = m ? m[1] : "";
+  var num = fw ? parseFloat(fw) : 0;
+  $("fwv").textContent = fw || "?";
+
+  var chain = null;
+  if (num === 5.05 || num === 5.07) chain = { src: "505/exploit.js" };
+  else if (num >= 7.00 && num <= 8.52) chain = { src: "700/alert.js", mod: 1 };
+  else if (num >= 9.00 && num <= 9.60) chain = { src: "900/alert.js", mod: 1 };
+  else if (num >= 10.00 && num <= 11.02) chain = { src: "css/main.js", after: function () {
+      setTimeout(function () { if (typeof doJb === "function") doJb(); }, 300); } };
+  else if (num === 11.50 || num === 11.52) chain = { src: "slopkit/chain_lapse.js", mod: 1 };
+  else if (num >= 12.00 && num <= 14.02) chain = { src: "slopkit/jb.js", mod: 1 };
+
+  /* ---------- watch exploit output ---------- */
+  var lastChange = Date.now(), watchTimer = null, observers = [];
+  function stopWatch() {
+    if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+    for (var i = 0; i < observers.length; i++) { try { observers[i].disconnect(); } catch (e) {} }
+  }
+  function txt(id) { var el = $(id); return el ? (el.textContent || el.innerText || "") : ""; }
+  function check() {
+    lastChange = Date.now();
+    var msg = txt("msgs"), log = (txt("console") + "\n" + txt("out") + "\n" + txt("state")).toLowerCase();
+    if (log.indexOf("not defused") !== -1) { fail("armed"); return; }
+    if (msg.indexOf("Already") !== -1) { done(true); return; }
+    if (msg.indexOf("Loaded") !== -1) { done(false); return; }
+    if (msg.indexOf("Reopen") !== -1) { fail("browser"); return; }
+    if (msg.indexOf("Failed") !== -1 || msg.indexOf("No offsets") !== -1) { fail("reboot"); return; }
+    if (finished) return;
+    if (/kernel base|arbitrary kernel|kexec|uid 0|patch/.test(log)) { step(3, "on"); status("GoldHEN"); }
+    else if (/won race|aliased|rthdr|apm|kernel|kex|lapse/.test(log)) { step(2, "on"); status("Ядро"); }
+  }
+  function watch() {
+    var ids = ["msgs", "console", "out", "state"];
+    if (window.MutationObserver) {
+      for (var i = 0; i < ids.length; i++) {
+        var o = new MutationObserver(check);
+        o.observe($(ids[i]), { childList: true, characterData: true, subtree: true });
+        observers.push(o);
+      }
+    }
+    watchTimer = setInterval(function () {
+      check();
+      if (!finished && document.body.className !== "s-err" && Date.now() - lastChange > 60000) fail("hang");
+    }, 1000);
+  }
+
+  /* ---------- run ---------- */
+  function run() {
+    if (started) return;
+    started = true;
+    if (!chain) {
+      fail("fw", fw ? "Прошивка <b>" + fw + "</b> не поддерживается. Работает: 5.05, 7.00–11.02, 11.50–14.02."
+                    : "Открой эту страницу в браузере <b>PS4</b>.");
+      return;
+    }
+    body("s-run"); spinner(); step(1, "on"); status("WebKit");
+    watch();
     var s = document.createElement("script");
-    if (isModule) s.type = "module";
-    s.src = src;
-    if (onLoad) s.onload = onLoad;
+    if (chain.mod) s.type = "module";
+    s.src = chain.src;
+    if (chain.after) s.onload = chain.after;
+    s.onerror = function () { fail("net"); };
     document.body.appendChild(s);
   }
 
-  var supported = true;
-  if (num === 5.05 || num === 5.07) loadScript("505/exploit.js", false);
-  else if (num >= 7.00 && num <= 8.52) loadScript("700/alert.js", true);
-  else if (num >= 9.00 && num <= 9.60) loadScript("900/alert.js", true);
-  else if (num >= 10.00 && num <= 11.02) {
-    loadScript("css/main.js", false, function () {
-      setTimeout(function () { if (typeof doJb === "function") doJb(); }, 300);
-    });
-  }
-  else if (num === 11.50 || num === 11.52) loadScript("slopkit/chain_lapse.js", true);
-  else if (num >= 12.00 && num <= 14.02) loadScript("slopkit/jb.js", true);
-  else {
-    supported = false;
-    setState("fail", fw ? "FW " + fw : "Только PS4", fw ? "не поддерживается" : "");
-  }
-  if (!supported) return;
+  /* ---------- offline cache, then run ---------- */
+  var ac = window.applicationCache;
+  if (!ac || !chain) { step(0, "ok"); setTimeout(run, 50); return; }
 
-  function check() {
-    var t = msgEl.textContent || msgEl.innerText || "";
-    if (t.indexOf("Loaded") !== -1) { setState("done", "Готово", t.indexOf("Already") !== -1 ? "уже активен" : ""); return true; }
-    if (t.indexOf("Failed") !== -1 || t.indexOf("No offsets") !== -1) { setState("fail", "Перезагрузи", "и попробуй ещё раз"); return true; }
-    return false;
-  }
-  if (window.MutationObserver) {
-    var obs = new MutationObserver(function () { if (check()) obs.disconnect(); });
-    obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
-  } else {
-    var iv = setInterval(function () { if (check()) clearInterval(iv); }, 300);
-  }
+  step(0, "on"); status("Проверка");
+  ac.addEventListener("downloading", function () { body("s-cache"); pct(0); status("Сохранение"); }, false);
+  ac.addEventListener("progress", function (e) {
+    if (e && e.lengthComputable && e.total > 0) { body("s-cache"); pct(Math.round(e.loaded / e.total * 100)); }
+  }, false);
+  ac.addEventListener("cached", function () { pct(100); step(1, "on"); setTimeout(run, 150); }, false);
+  ac.addEventListener("noupdate", function () { step(1, "on"); run(); }, false);
+  ac.addEventListener("updateready", function () { try { ac.swapCache(); } catch (e) {} location.reload(); }, false);
+  ac.addEventListener("error", function () {
+    // offline but already saved -> run from cache; never saved -> need network
+    if (ac.status === 1 || ac.status === 4) { step(1, "on"); run(); }
+    else { step(0, "bad"); fail("net"); }
+  }, false);
+  ac.addEventListener("obsolete", function () { step(0, "bad"); fail("obsolete"); }, false);
+  // safety: cache already idle and no events came
+  setTimeout(function () { if (!started && ac.status === 1) run(); }, 4000);
 })();
 </script>
 </body>
