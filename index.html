@@ -43,6 +43,10 @@ body {
 
 /* status orb on the pedestal */
 #orb { position: absolute; left: 820px; top: 465px; width: 140px; height: 140px; }
+#bsAlready { position: absolute; left: 0; top: 630px; width: 1780px; text-align: center; display: none;
+  font-size: 46px; font-weight: 300; letter-spacing: 3px; color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.9); }
+body.s-done.already #bsAlready { display: block; }
 #orb svg { position: absolute; left: 0; top: 0; width: 140px; height: 140px; overflow: visible; }
 .disc { fill: rgba(8,8,12,.86); stroke: rgba(255,255,255,.16); stroke-width: 1.5; }
 .ring { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 3; }
@@ -126,6 +130,7 @@ body.s-err #bar { display: none; }
   <div id="vignette"></div>
   <div id="floor"></div>
 
+  <div id="bsAlready">Взлом уже произошёл</div>
   <div id="orb">
     <div id="halo"></div>
     <svg viewBox="0 0 140 140">
@@ -221,7 +226,7 @@ body.s-err #bar { display: none; }
   }
   function done(already) {
     finished = true;
-    body("s-done");
+    body(already ? "s-done already" : "s-done");
     step(4, "ok");
     status(already ? "Уже активен" : "Готово");
     stopWatch();
@@ -235,7 +240,7 @@ body.s-err #bar { display: none; }
   var m = ua.match(/PlayStation 4[ \/]([\d.]+)/i);
   var fw = m ? m[1] : "";
   var num = fw ? parseFloat(fw) : 0;
-  var BS_BUILD = "bs8";
+  var BS_BUILD = "bs10";
   var cacheNote = "";
   function fwLabel() { $("fwv").textContent = (fw || "?") + " \u00b7 " + BS_BUILD + cacheNote; }
   fwLabel();
@@ -268,10 +273,6 @@ body.s-err #bar { display: none; }
         try { r = KernelExploit672(); } catch (e) { fail("reboot"); return; }
         if (r === 179) {
           $("msgs").innerHTML = "GoldHEN is Already Loaded ...";
-          // PKG Queue: start the app and close the browser
-          setTimeout(function () { try { getPayload672("pkgq_launcher.bin"); } catch (e) {} }, 500);
-          // BS: page still alive = BS Installer not started -> stage 2 installs and launches it
-          setTimeout(function () { try { getPayload672("bs_install.bin"); } catch (e) {} }, 8000);
         } else if (r === 0 || r === 91) {
           getPayload672("goldhen_2.4b18.14.bin");
           $("msgs").innerHTML = "GoldHEN v2.4b18.14 Loaded ...";

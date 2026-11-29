@@ -71,7 +71,6 @@ async function doJb() {
 
     if (fn.setuid.invoke(0) !== -1) {
       msgs.innerHTML = "GoldHEN is Already Loaded ...";
-      await run_pkgq_launcher(0);
       return;
     }
 

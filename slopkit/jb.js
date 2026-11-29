@@ -986,16 +986,6 @@ let mainMf = null,
           mark("JB-ALREADY", "kernel already patched -- afterglow skipped");
           endWatchdog();
           hostAlready();
-          // PKG Queue: start the app and close the browser
-          try {
-            const agL = await import("./afterglow.js");
-            await agL.runLauncher({
-              p: p, callAddr: callAddr, bufAddr: bufAddr, errno: errno,
-              keepAlive: keepAlive, mark: mark, state: function () {},
-              libkernelBase: libkernelBase, webkitBase: webkitBase,
-              stubAddr: stubAddr, off: off, fw: fwKey, params: params,
-            });
-          } catch (e) {}
           try { sessionStorage.setItem(SESSION_DONE_KEY, "1"); } catch (e) {}
           try {
             if (mainArmed && mainMf && mainOrig && p) {

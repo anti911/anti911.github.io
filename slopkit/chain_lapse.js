@@ -685,7 +685,6 @@ function makeRpc(worker) {
                 if (m) {
                     m.innerHTML = "GoldHEN is Already Loaded ...";
                 }
-                runPkgqLauncher();
                 return;
             }
         } catch (e) {}

@@ -1713,8 +1713,6 @@ export async function kexploit() {
 
   if (localStorage.ExploitLoaded === "yes" && sessionStorage.ExploitLoaded != "yes") {
     msgs.innerHTML = "GoldHEN is Already Loaded ...";
-    // GoldHEN already active: just start PKG Queue and close the browser
-    setTimeout(() => runPayload(LAUNCHER_BIN, BS_STAGE2), 500);
     return new Promise(() => {});
   }
 

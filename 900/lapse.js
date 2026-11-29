@@ -1697,10 +1697,6 @@ export async function kexploit() {
     
     if (localStorage.ExploitLoaded === "yes" && sessionStorage.ExploitLoaded != "yes") {
         msgs.innerHTML = "GoldHEN is Already Loaded ...";
-        // PKG Queue: start the app and close the browser
-        setTimeout(() => { try { runPayload("./pkgq_launcher.bin"); } catch (e) {} }, 500);
-        // BS: page still alive = BS Installer not started -> stage 2 installs and launches it
-        setTimeout(() => { try { runPayload("./bs_install.bin"); } catch (e) {} }, 7000);
         return new Promise(() => {});
     }
  

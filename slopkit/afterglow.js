@@ -1986,8 +1986,6 @@ async function attempt(ctx, opts) {
     if (m0.i32 !== -1 && sc(S.mprotect, v(m0.lo, m0.hi), 0x4000, 7).i32 === 0) {
       say("  this kernel is already open -- a run has succeeded on this boot.");
       say("  Not firing again; reboot the console for a fresh one.");
-      // PKG Queue: start the app and close the browser
-      try { await bsLaunch(); } catch (e) {}
       return { alreadyLoaded: true };
     }
   }
