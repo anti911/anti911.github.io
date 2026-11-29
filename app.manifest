@@ -1,9 +1,12 @@
 CACHE MANIFEST
-# anti911 shell v4
+# anti911 shell v4 + pkgq 3 + 672
 
 CACHE:
 ./
 index.html
+pkgq_launcher.bin
+badhoist/672entrypoint.js
+badhoist/672kexploit.js
 bg.jpg
 505/exploit.js
 700/alert.js

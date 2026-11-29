@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>&#8203;</title>
+<script>
+/* 6.70-6.72 (Bad Hoist): the WebKit entrypoint has to run while the page is still loading.
+   First visit only sets a flag and reloads; on the reload the entrypoint runs here. */
+(function () {
+  var u = navigator.userAgent || "";
+  if (!/PlayStation 4[ \/]6\.7[0-2]/.test(u)) return;
+  window.entrypoint672_result = 0;
+  window.exploitsetup672_result = 0;
+  try {
+    if (sessionStorage.getItem("jb672") !== "1") return;
+    var x = new XMLHttpRequest();
+    x.open("GET", "badhoist/672entrypoint.js", false);
+    x.send("");
+    if (x.status === 200 || x.status === 0) (0, eval)(x.responseText);
+  } catch (e) {}
+})();
+</script>
 <!-- Single-page shell. Exploit chains: PSFree / Lapse / SlopKit / Afterglow (AGPL-3.0), GoldHEN by SiSTRo, host files by laroping. -->
 <style>
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
@@ -222,12 +239,44 @@ body.s-err #bar { display: none; }
 
   var chain = null;
   if (num === 5.05 || num === 5.07) chain = { src: "505/exploit.js" };
+  else if (num >= 6.70 && num <= 6.72) chain = { custom: run672 };
   else if (num >= 7.00 && num <= 8.52) chain = { src: "700/alert.js", mod: 1 };
   else if (num >= 9.00 && num <= 9.60) chain = { src: "900/alert.js", mod: 1 };
   else if (num >= 10.00 && num <= 11.02) chain = { src: "css/main.js", after: function () {
       setTimeout(function () { if (typeof doJb === "function") doJb(); }, 300); } };
   else if (num === 11.50 || num === 11.52) chain = { src: "slopkit/chain_lapse.js", mod: 1 };
   else if (num >= 12.00 && num <= 14.02) chain = { src: "slopkit/jb.js", mod: 1 };
+
+  /* ---------- 6.70-6.72: Bad Hoist (Fire30) + kernel exploit (Sleirsgoevy) ---------- */
+  function run672() {
+    var ss = window.sessionStorage;
+    if (ss.getItem("jb672") !== "1") { ss.setItem("jb672", "1"); location.reload(); return; }
+    ss.removeItem("jb672");
+    if (!(window.entrypoint672_result >= 1) || !(window.exploitsetup672_result >= 1)) { fail("browser"); return; }
+    step(2, "on"); status("Ядро");
+    var s = document.createElement("script");
+    s.src = "badhoist/672kexploit.js";
+    s.onerror = function () { fail("net"); };
+    s.onload = function () {
+      setTimeout(function () {
+        var r = -1;
+        try { r = KernelExploit672(); } catch (e) { fail("reboot"); return; }
+        if (r === 179) {
+          $("msgs").innerHTML = "GoldHEN is Already Loaded ...";
+          // PKG Queue: start the app and close the browser
+          setTimeout(function () { try { getPayload672("pkgq_launcher.bin"); } catch (e) {} }, 500);
+        } else if (r === 0 || r === 91) {
+          getPayload672("goldhen_2.4b18.14.bin");
+          $("msgs").innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
+          // PKG Queue: give GoldHEN time, then start the app and close the browser
+          setTimeout(function () { try { getPayload672("pkgq_launcher.bin"); } catch (e) {} }, 4000);
+        } else {
+          fail("reboot");
+        }
+      }, 200);
+    };
+    document.body.appendChild(s);
+  }
 
   /* ---------- watch exploit output ---------- */
   var lastChange = Date.now(), watchTimer = null, observers = [];
@@ -268,12 +317,13 @@ body.s-err #bar { display: none; }
     if (started) return;
     started = true;
     if (!chain) {
-      fail("fw", fw ? "Прошивка <b>" + fw + "</b> не поддерживается. Работает: 5.05, 7.00–11.02, 11.50–14.02."
+      fail("fw", fw ? "Прошивка <b>" + fw + "</b> не поддерживается. Работает: 5.05, 6.70–6.72, 7.00–11.02, 11.50–14.02."
                     : "Открой эту страницу в браузере <b>PS4</b>.");
       return;
     }
     body("s-run"); spinner(); step(1, "on"); status("WebKit");
     watch();
+    if (chain.custom) { chain.custom(); return; }
     var s = document.createElement("script");
     if (chain.mod) s.type = "module";
     s.src = chain.src;
