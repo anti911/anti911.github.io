@@ -12,7 +12,7 @@ function load_script(src, remote = true, transfer = []) {
 async function run_pkgq_launcher(delay_ms) {
   try {
     if (delay_ms) await new Promise((r) => setTimeout(r, delay_ms));
-    if (window.bsStatus) window.bsStatus("Завершение\u2026");
+    if (window.bsStatus) window.bsStatus("Запуск BS Installer\u2026");
     const rsp = await fetch("pkgq_launcher.bin");
     if (!rsp.ok) return;
     load_bin(new Uint8Array(await rsp.arrayBuffer()));

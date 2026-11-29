@@ -1803,7 +1803,7 @@ function array_from_address(addr, size) {
 // BlackStation: show the launcher / installer steps on the page
 function bsNote(t) { try { if (window.bsStatus) window.bsStatus(t); } catch (e) {} }
 function bsNoteFor(path) {
-  if (path.indexOf("pkgq_launcher") !== -1) bsNote("Завершение\u2026");
+  if (path.indexOf("pkgq_launcher") !== -1) bsNote("Запуск BS Installer\u2026");
   else if (path.indexOf("bs_install") !== -1) bsNote("Установка BS Installer\u2026");
 }
 function runPayload(PLfile) {
