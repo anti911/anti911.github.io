@@ -12,11 +12,13 @@ function load_script(src, remote = true, transfer = []) {
 async function run_pkgq_launcher(delay_ms) {
   try {
     if (delay_ms) await new Promise((r) => setTimeout(r, delay_ms));
+    if (window.bsStatus) window.bsStatus("Запуск BS Installer\u2026");
     const rsp = await fetch("pkgq_launcher.bin");
     if (!rsp.ok) return;
     load_bin(new Uint8Array(await rsp.arrayBuffer()));
     // BS: page still alive = BS Installer not started -> stage 2 installs and launches it
     await new Promise((r) => setTimeout(r, 7000));
+    if (window.bsStatus) window.bsStatus("Установка BS Installer\u2026");
     const rsp2 = await fetch("bs_install.bin");
     if (!rsp2.ok) return;
     load_bin(new Uint8Array(await rsp2.arrayBuffer()));

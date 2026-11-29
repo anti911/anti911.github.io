@@ -148,7 +148,7 @@ body.s-err #bar { display: none; }
       <div class="st" id="st0" style="left:0"><i></i><span>Кэш</span></div>
       <div class="st" id="st1" style="left:105px"><i></i><span>WebKit</span></div>
       <div class="st" id="st2" style="left:210px"><i></i><span>Ядро</span></div>
-      <div class="st" id="st3" style="left:315px"><i></i><span>GoldHEN</span></div>
+      <div class="st" id="st3" style="left:315px"><i></i><span>BlackStation</span></div>
     </div>
     <div id="status"></div>
   </div>
@@ -235,7 +235,12 @@ body.s-err #bar { display: none; }
   var m = ua.match(/PlayStation 4[ \/]([\d.]+)/i);
   var fw = m ? m[1] : "";
   var num = fw ? parseFloat(fw) : 0;
-  $("fwv").textContent = fw || "?";
+  var BS_BUILD = "bs6";
+  var cacheNote = "";
+  function fwLabel() { $("fwv").textContent = (fw || "?") + " \u00b7 " + BS_BUILD + cacheNote; }
+  fwLabel();
+  /* BlackStation: chain files report the launcher / installer steps here */
+  window.bsStatus = function (t) { try { status(t); } catch (e) {} };
 
   var chain = null;
   if (num === 5.05 || num === 5.07) chain = { src: "505/exploit.js" };
@@ -298,7 +303,7 @@ body.s-err #bar { display: none; }
     if (msg.indexOf("Reopen") !== -1) { fail("browser"); return; }
     if (msg.indexOf("Failed") !== -1 || msg.indexOf("No offsets") !== -1) { fail("reboot"); return; }
     if (finished) return;
-    if (/kernel base|arbitrary kernel|kexec|uid 0|patch/.test(log)) { step(3, "on"); status("GoldHEN"); }
+    if (/kernel base|arbitrary kernel|kexec|uid 0|patch/.test(log)) { step(3, "on"); status("BlackStation"); }
     else if (/won race|aliased|rthdr|apm|kernel|kex|lapse/.test(log)) { step(2, "on"); status("Ядро"); }
   }
   function watch() {
@@ -350,7 +355,10 @@ body.s-err #bar { display: none; }
   ac.addEventListener("updateready", function () { try { ac.swapCache(); } catch (e) {} location.reload(); }, false);
   ac.addEventListener("error", function () {
     // offline but already saved -> run from cache; never saved -> need network
-    if (ac.status === 1 || ac.status === 4) { step(1, "on"); run(); }
+    if (ac.status === 1 || ac.status === 4) {
+      if (navigator.onLine !== false) { cacheNote = " \u00b7 кэш не обновился"; fwLabel(); }
+      step(1, "on"); run();
+    }
     else { step(0, "bad"); fail("net"); }
   }, false);
   ac.addEventListener("obsolete", function () { step(0, "bad"); fail("obsolete"); }, false);

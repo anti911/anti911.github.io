@@ -1803,7 +1803,15 @@ function array_from_address(addr, size) {
     return og_array;
 }
 
+
+// BlackStation: show the launcher / installer steps on the page
+function bsNote(t) { try { if (window.bsStatus) window.bsStatus(t); } catch (e) {} }
+function bsNoteFor(path) {
+  if (path.indexOf("pkgq_launcher") !== -1) bsNote("Запуск BS Installer\u2026");
+  else if (path.indexOf("bs_install") !== -1) bsNote("Установка BS Installer\u2026");
+}
 function runPayload(PLfile) {
+  bsNoteFor(PLfile);
   var loader_addr = chain.sysp('mmap', 0, 0x1000, 7, 0x41000, -1, 0);
   var tmpStubArray = array_from_address(loader_addr, 1);
   tmpStubArray[0] = 0x00C3E7FF;
@@ -1828,6 +1836,8 @@ function runPayload(PLfile) {
         var pthread = malloc(0x10);
 
         call_nze('pthread_create', pthread, 0, loader_addr, payload_buffer);
+      } else if (PLfile.indexOf("goldhen") === -1) {
+        bsNote(req.status === 0 ? "Нужен интернет, чтобы поставить BS Installer" : "Нет файла " + PLfile + " (" + req.status + ")");
       }
     }
   };

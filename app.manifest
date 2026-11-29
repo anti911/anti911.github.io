@@ -1,11 +1,10 @@
 CACHE MANIFEST
-# anti911 shell v4 + bs 5 + 672
+# anti911 shell v4 + bs 6 + 672
 
 CACHE:
 ./
 index.html
 pkgq_launcher.bin
-bs_install.bin
 badhoist/672entrypoint.js
 badhoist/672kexploit.js
 bg.jpg

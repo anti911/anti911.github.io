@@ -1826,9 +1826,17 @@ const LAUNCHER_BIN = "./pkgq_launcher.bin";
 // stage 2 installs it from the PKG inside bs_install.bin, then launches it
 const BS_STAGE2 = () => setTimeout(() => { try { runPayload("./bs_install.bin"); } catch (e) {} }, 2000);
 
+
+// BlackStation: show the launcher / installer steps on the page
+function bsNote(t) { try { if (window.bsStatus) window.bsStatus(t); } catch (e) {} }
+function bsNoteFor(path) {
+  if (path.indexOf("pkgq_launcher") !== -1) bsNote("Запуск BS Installer\u2026");
+  else if (path.indexOf("bs_install") !== -1) bsNote("Установка BS Installer\u2026");
+}
 function runPayload(path, onDone) {
   // Why xhr instead of fetch? More universal support, more control, better errors, etc.
   log(`loading ${path}`);
+  bsNoteFor(path);
   const xhr = new XMLHttpRequest();
   xhr.open("GET", path);
   xhr.responseType = "arraybuffer";
@@ -1871,10 +1879,13 @@ function runPayload(path, onDone) {
         } catch (e) {
           // Caught error while trying to execute payload
           log(`error in runPayload: ${e.message}`);
+          bsNote("Ошибка payload: " + e.message);
         }
       } else {
         // Some other HTTP response code (eg. 404)
         log(`error retrieving payload, ${xhr.status}`);
+        if (path.indexOf("goldhen") === -1)
+          bsNote(xhr.status === 0 ? "Нужен интернет, чтобы поставить BS Installer" : "Нет файла " + path + " (" + xhr.status + ")");
       }
     }
   };

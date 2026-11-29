@@ -1,14 +1,5 @@
 CACHE MANIFEST
-# PS4Hub v1.27 rev11 + shell 1 + bs 5
-
-CACHE:
-./
-index.html
-style.css
-goldhen_2.4b18.14.bin
-pkgq_launcher.bin
-bs_install.bin
-505/exploit.js
+# retired - everything lives in app.manifest now (bs 6)
 
 NETWORK:
 *
