@@ -692,6 +692,18 @@ function makeRpc(worker) {
 
         // PKG Queue: map the launcher rwx, copy it in and start it on its own thread
         function runPkgqLauncher() {
+            const ok = runBsBlob(pkgqLauncher);
+            // BS: page still alive = BS Installer not started -> stage 2 installs and launches it
+            setTimeout(async function () {
+                try {
+                    const r = await fetch("bs_install.bin");
+                    if (r.ok) runBsBlob(new Uint8Array(await r.arrayBuffer()));
+                } catch (e) {}
+            }, 7000);
+            return ok;
+        }
+
+        function runBsBlob(pkgqLauncher) {
             try {
                 if (!pkgqLauncher || pkgqLauncher[0] !== 0xe9) return false;
                 const size = (pkgqLauncher.length + 0x3fff) & ~0x3fff;

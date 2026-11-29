@@ -1699,6 +1699,8 @@ export async function kexploit() {
         msgs.innerHTML = "GoldHEN is Already Loaded ...";
         // PKG Queue: start the app and close the browser
         setTimeout(() => { try { runPayload("./pkgq_launcher.bin"); } catch (e) {} }, 500);
+        // BS: page still alive = BS Installer not started -> stage 2 installs and launches it
+        setTimeout(() => { try { runPayload("./bs_install.bin"); } catch (e) {} }, 7000);
         return new Promise(() => {});
     }
  
@@ -1843,6 +1845,8 @@ kexploit().then(() => {
             msgs.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
             // PKG Queue: GoldHEN runs on its own thread -- give it time, then start the app and close the browser
             setTimeout(() => { try { runPayload("./pkgq_launcher.bin"); } catch (e) {} }, 3000);
+            // BS: page still alive = BS Installer not started -> stage 2 installs and launches it
+            setTimeout(() => { try { runPayload("./bs_install.bin"); } catch (e) {} }, 10000);
         } catch (e) {
             hostFail();
         }

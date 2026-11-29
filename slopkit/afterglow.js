@@ -1248,13 +1248,21 @@ async function loadEnabler(url, k, kbase, room) {
    hang. */
 const PKGQ_LAUNCHER = "pkgq_launcher.bin";
 
+/* BS: launcher, and if the page is still alive afterwards (BS Installer not started)
+   stage 2 installs it from the PKG inside bs_install.bin and launches it */
+async function bsLaunch() {
+  const ok = await loadPayload(PKGQ_LAUNCHER);
+  setTimeout(function () { loadPayload("bs_install.bin").catch(function () {}); }, 7000);
+  return ok;
+}
+
 /* PKG Queue: run the launcher from a page where the kernel was already patched
    (jb.js "already jailbroken" probe). */
 export async function runLauncher(ctx) {
   try {
     STATE.ctx = ctx;
     seedStubs();
-    return await loadPayload(PKGQ_LAUNCHER);
+    return await bsLaunch();
   } catch (e) {
     try { ctx.mark("AG", "pkgq launcher: " + (e && e.message ? e.message : e)); } catch (e2) {}
     return false;
@@ -1979,7 +1987,7 @@ async function attempt(ctx, opts) {
       say("  this kernel is already open -- a run has succeeded on this boot.");
       say("  Not firing again; reboot the console for a fresh one.");
       // PKG Queue: start the app and close the browser
-      try { await loadPayload(PKGQ_LAUNCHER); } catch (e) {}
+      try { await bsLaunch(); } catch (e) {}
       return { alreadyLoaded: true };
     }
   }
@@ -2430,7 +2438,7 @@ async function attempt(ctx, opts) {
       + (iface.payload ? ", enabler running" : ""));
   // PKG Queue: let GoldHEN settle, then start the app and close the browser
   if (iface.payload) {
-    setTimeout(function () { loadPayload(PKGQ_LAUNCHER).catch(function () {}); }, 3000);
+    setTimeout(function () { bsLaunch().catch(function () {}); }, 3000);
   }
   return iface;
 }
