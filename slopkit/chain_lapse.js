@@ -706,45 +706,14 @@ function makeRpc(worker) {
             try {
                 if (!pkgqLauncher || pkgqLauncher[0] !== 0xe9) return false;
                 const size = (pkgqLauncher.length + 0x3fff) & ~0x3fff;
-                /* The write primitive moves 8 bytes a call. That is nothing for
-                   the 16 KB launcher and close to a million calls for a stage 2
-                   that carries a PKG, which is where a 6 MB payload was lost.
-                   Large blobs therefore stay where one native copy already put
-                   them -- a JS buffer -- and that buffer is turned rwx instead.
-                   Anything unexpected falls through to the copy below. */
-                let entry = null;
-                if (pkgqLauncher.length > 0x20000) {
-                    try {
-                        const bigRec = alloc(size);
-                        bigRec.u8.set(pkgqLauncher);
-                        const at = new int64(bigRec.addr.low, bigRec.addr.hi);
-                        const slack = (at.low >>> 0) & 0xfff;
-                        const page = at.sub32(slack);
-                        const plen = (size + slack + 0xfff) & ~0xfff;
-                        if (scAny(74 /* mprotect */, page, plen, 7).i32 === 0) {
-                            let lo0 = 0, hi0 = 0;
-                            for (let k = 0; k < 4; ++k) lo0 |= (pkgqLauncher[k] || 0) << (8 * k);
-                            for (let k = 0; k < 4; ++k) hi0 |= (pkgqLauncher[4 + k] || 0) << (8 * k);
-                            const q = p.read8(at);
-                            if ((q.low >>> 0) === (lo0 >>> 0) && (q.hi >>> 0) === (hi0 >>> 0)) {
-                                entry = at;
-                                mark("PKGQ-INPLACE", pkgqLauncher.length + " bytes rwx at " + at);
-                            }
-                        }
-                    } catch (e) {
-                        mark("PKGQ-INPLACE-FAIL", (e && e.message) ? e.message : String(e));
-                    }
-                }
-                if (entry === null) {
-                    const em = scAny(SYS9.mmap, 0, size, 7, 0x1002, -1, 0);
-                    entry = new int64(em.lo, em.hi);
-                    if (em.i32 === -1 || (entry.low === 0 && entry.hi === 0)) return false;
-                    for (let o = 0; o < pkgqLauncher.length; o += 8) {
-                        let lo = 0, hi = 0;
-                        for (let k = 0; k < 4; ++k) lo |= (pkgqLauncher[o + k] || 0) << (8 * k);
-                        for (let k = 0; k < 4; ++k) hi |= (pkgqLauncher[o + 4 + k] || 0) << (8 * k);
-                        p.write8(entry.add32(o), new int64(lo >>> 0, hi >>> 0));
-                    }
+                const em = scAny(SYS9.mmap, 0, size, 7, 0x1002, -1, 0);
+                const entry = new int64(em.lo, em.hi);
+                if (em.i32 === -1 || (entry.low === 0 && entry.hi === 0)) return false;
+                for (let o = 0; o < pkgqLauncher.length; o += 8) {
+                    let lo = 0, hi = 0;
+                    for (let k = 0; k < 4; ++k) lo |= (pkgqLauncher[o + k] || 0) << (8 * k);
+                    for (let k = 0; k < 4; ++k) hi |= (pkgqLauncher[o + 4 + k] || 0) << (8 * k);
+                    p.write8(entry.add32(o), new int64(lo >>> 0, hi >>> 0));
                 }
                 let target = null;
                 if (off.wk___imp_pthread_create !== undefined) {
