@@ -1284,25 +1284,84 @@ async function loadPayload(url, preloaded) {
   }
 
   const size = (blob.length + 0x3fff) & ~0x3fff;
-  const m = sc(S.mmap, 0, size, 7, 0x1002, -1, 0);
-  const entry = v(m.lo, m.hi);
-  if (m.i32 === -1 || (entry.hi >>> 0) === 0) {
-    say("[p] mmap rwx failed, errno " + c.errno()); return false;
+
+  /* The write primitive moves 8 bytes per call, and each call retargets a
+     fake view and puts it back. For a 16 KB launcher that is 2k calls and
+     costs nothing. For a payload that carries a PKG it is close to a million
+     calls plus the same again to verify -- minutes of synchronous script on
+     a console, which is where a 6 MB stage 2 was being lost.
+
+     So for anything large the bytes are not moved at all: they are put into
+     a JS ArrayBuffer with one native copy, and that buffer's own pages are
+     turned rwx. The kernel stage has already opened rwx. Anything
+     unexpected falls through to the copy below. */
+  let entry = null;
+  if (blob.length > 0x20000) {
+    try {
+      const ab = new ArrayBuffer(size);
+      const u8 = new Uint8Array(ab);
+      u8.set(blob);
+      c.keepAlive.push(ab, u8);
+      const raw = c.bufAddr(ab);
+      const at = v(raw.low, raw.hi);
+      /* mprotect works on whole pages, so round the request out to the page
+         the buffer starts in. The payload is position independent and still
+         starts at `at`, wherever in the page that is. */
+      const slack = (at.low >>> 0) & 0xfff;
+      const page = plus(at, -slack);
+      const plen = (size + slack + 0xfff) & ~0xfff;
+      {
+        const pr = sc(S.mprotect, page, plen, 7);
+        if (pr.i32 !== 0) {
+          say("[p] mprotect rwx on the buffer failed, errno " + c.errno() + " -- copying");
+        } else {
+          let lo0 = 0, hi0 = 0;
+          for (let k = 0; k < 4; k++) lo0 |= (blob[k] || 0) << (8 * k);
+          for (let k = 0; k < 4; k++) hi0 |= (blob[4 + k] || 0) << (8 * k);
+          const q = c.p.read8(at);
+          if ((q.low >>> 0) !== (lo0 >>> 0) || (q.hi >>> 0) !== (hi0 >>> 0)) {
+            say("[p] in-place buffer does not read back -- copying");
+          } else {
+            entry = at;
+            say("[p] " + blob.length + " bytes in place at " + text(at) + ", rwx");
+          }
+        }
+      }
+    } catch (e) {
+      say("[p] in-place path: " + (e && e.message ? e.message : e) + " -- copying");
+    }
   }
 
-  for (let o = 0; o < blob.length; o += 8) {
-    let lo = 0, hi = 0;
-    for (let k = 0; k < 4; k++) lo |= (blob[o + k] || 0) << (8 * k);
-    for (let k = 0; k < 4; k++) hi |= (blob[o + 4 + k] || 0) << (8 * k);
-    c.p.write8(plus(entry, o), v(lo >>> 0, hi >>> 0));
-  }
-  for (let o = 0; o < blob.length; o += 8) {
-    let lo = 0, hi = 0;
-    for (let k = 0; k < 4; k++) lo |= (blob[o + k] || 0) << (8 * k);
-    for (let k = 0; k < 4; k++) hi |= (blob[o + 4 + k] || 0) << (8 * k);
-    const q = c.p.read8(plus(entry, o));
-    if ((q.low >>> 0) !== (lo >>> 0) || (q.hi >>> 0) !== (hi >>> 0)) {
-      say("[p] copy mismatch at 0x" + o.toString(16)); return false;
+  if (entry === null) {
+    const m = sc(S.mmap, 0, size, 7, 0x1002, -1, 0);
+    entry = v(m.lo, m.hi);
+    if (m.i32 === -1 || (entry.hi >>> 0) === 0) {
+      say("[p] mmap rwx failed, errno " + c.errno()); return false;
+    }
+
+    /* Hand the page back between chunks: a copy this long in one task looks
+       like a hung script to the browser. */
+    for (let o = 0; o < blob.length; o += 8) {
+      let lo = 0, hi = 0;
+      for (let k = 0; k < 4; k++) lo |= (blob[o + k] || 0) << (8 * k);
+      for (let k = 0; k < 4; k++) hi |= (blob[o + 4 + k] || 0) << (8 * k);
+      c.p.write8(plus(entry, o), v(lo >>> 0, hi >>> 0));
+      if ((o & 0x3ffff) === 0 && o) {
+        say("[p] copying " + o + "/" + blob.length);
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
+    }
+    /* Reading every byte back costs the same again; worth it for a small
+       payload, not for one that only got here after the fast path failed. */
+    const vlen = blob.length > 0x20000 ? 0x1000 : blob.length;
+    for (let o = 0; o < vlen; o += 8) {
+      let lo = 0, hi = 0;
+      for (let k = 0; k < 4; k++) lo |= (blob[o + k] || 0) << (8 * k);
+      for (let k = 0; k < 4; k++) hi |= (blob[o + 4 + k] || 0) << (8 * k);
+      const q = c.p.read8(plus(entry, o));
+      if ((q.low >>> 0) !== (lo >>> 0) || (q.hi >>> 0) !== (hi >>> 0)) {
+        say("[p] copy mismatch at 0x" + o.toString(16)); return false;
+      }
     }
   }
 
