@@ -1251,8 +1251,26 @@ const PKGQ_LAUNCHER = "pkgq_launcher.bin";
 /* BS: launcher, and if the page is still alive afterwards (BS Installer not started)
    stage 2 installs it from the PKG inside bs_install.bin and launches it */
 async function bsLaunch() {
-  const ok = await loadPayload(PKGQ_LAUNCHER);
-  setTimeout(function () { loadPayload("bs_install.bin").catch(function () {}); }, 7000);
+  /* Every step reports to the status line, so a run that goes nowhere says
+     where it stopped instead of staying silent. */
+  const tell = function (t) {
+    try { if (typeof window !== "undefined" && window.bsStatus) window.bsStatus(t); } catch (e) {}
+  };
+  tell("BS: запуск лаунчера…");
+  let ok = false;
+  try { ok = await loadPayload(PKGQ_LAUNCHER); } catch (e) { tell("BS: лаунчер: " + (e && e.message ? e.message : e)); }
+  tell(ok ? "BS: лаунчер запущен" : "BS: лаунчер НЕ запустился");
+  setTimeout(async function () {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      tell("BS: загрузка установщика (" + attempt + "/2)…");
+      let r = false;
+      try { r = await loadPayload("bs_install.bin"); }
+      catch (e) { tell("BS: установщик, ошибка: " + (e && e.message ? e.message : e)); }
+      if (r) { tell("BS: установщик запущен, жди 5 минут"); return; }
+      tell("BS: установщик НЕ запустился" + (attempt < 2 ? ", пробую ещё раз" : ""));
+      await new Promise(function (res) { setTimeout(res, 4000); });
+    }
+  }, 7000);
   return ok;
 }
 
