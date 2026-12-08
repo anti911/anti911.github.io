@@ -1291,12 +1291,12 @@ async function bsLaunch() {
     try { if (typeof window !== "undefined" && window.bsStatus) window.bsStatus(t); } catch (e) {}
   };
   tell("BS: запуск лаунчера…");
-  bsBox("wait", "НЕ ВЫХОДИ ИЗ БРАУЗЕРА", "Запускаю BlackStation…");
+  bsBox("wait");
   let ok = false;
   try { ok = await loadPayload(PKGQ_LAUNCHER); } catch (e) { tell("BS: лаунчер: " + (e && e.message ? e.message : e)); }
   tell(ok ? "BS: лаунчер запущен" : "BS: лаунчер НЕ запустился");
   setTimeout(async function () {
-    bsBox("wait", "НЕ ВЫХОДИ ИЗ БРАУЗЕРА", "Ставлю BS Installer. Это займёт несколько секунд…");
+    bsBox("busy");
     for (let attempt = 1; attempt <= 2; attempt++) {
       tell("BS: загрузка установщика (" + attempt + "/2)…");
       let r = false;
@@ -1310,7 +1310,7 @@ async function bsLaunch() {
       tell("BS: установщик НЕ запустился" + (attempt < 2 ? ", пробую ещё раз" : ""));
       await new Promise(function (res) { setTimeout(res, 4000); });
     }
-    bsBox("err", "НЕ ПОЛУЧИЛОСЬ", "Установщик не запустился. Перезагрузи PS4 и открой хост ещё раз.");
+    bsBox("err");
   }, 7000);
   return ok;
 }
@@ -1320,18 +1320,18 @@ async function bsLaunch() {
 function bsWatch() {
   let done = false, n = 0;
   setTimeout(function () {
-    if (!done) bsBox("go", "МОЖНО ВЫХОДИТЬ", "BS Installer ставится в фоне. Ход установки: Уведомления → Загрузки.");
+    if (!done) bsBox("go");
   }, 8000);
   const t = setInterval(function () {
     n++;
     if (bsInstalled()) {
       done = true; clearInterval(t);
-      bsBox("ok", "ВСЁ ОК", "BS Installer установлен");
+      bsBox("ok");
       return;
     }
     if (n >= 150) {
       clearInterval(t);
-      bsBox("go", "ПРОВЕРЬ ГЛАВНЫЙ ЭКРАН", "Если BS Installer не появился, перезагрузи PS4 и открой хост ещё раз.");
+      bsBox("check");
     }
   }, 2000);
 }
@@ -2554,6 +2554,7 @@ async function attempt(ctx, opts) {
       + (iface.payload ? ", enabler running" : ""));
   // PKG Queue: let GoldHEN settle, then start the app and close the browser
   if (iface.payload) {
+    bsBox("wait");                // right after the hack, so it is never blank/late
     setTimeout(function () { bsLaunch().catch(function () {}); }, 3000);
   }
   return iface;
