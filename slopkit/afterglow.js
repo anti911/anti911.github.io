@@ -1248,6 +1248,40 @@ async function loadEnabler(url, k, kbase, room) {
    hang. */
 const PKGQ_LAUNCHER = "pkgq_launcher.bin";
 
+/* BS: libc memcpy (the same function the kernel stage chains through).
+   Only the libc base the kernel stage already found, or the module list;
+   never the vm-map walk, that one resets state the kernel stage keeps. */
+function bsMemcpy() {
+  if (STATE.bsMemcpy !== undefined) return STATE.bsMemcpy;
+  STATE.bsMemcpy = null;
+  try {
+    let libc = STATE.libc || null;
+    if (!libc) { const lib = findLib("libSceLibcInternal.sprx"); libc = lib.base || null; }
+    if (libc) {
+      const at = plus(libc, GADGETS.memcpy[0]);
+      const want = unhex(GADGETS.memcpy[1]);
+      if (sameBytes(rdbuf(at, want.length), want)) STATE.bsMemcpy = at;
+    }
+  } catch (e) { STATE.bsMemcpy = null; }
+  return STATE.bsMemcpy;
+}
+
+const BS_APP = "/user/app/ANTI00001/app.pkg";
+
+/* After a payload has jailbroken this process the real filesystem is visible
+   from here too; before that the open simply fails, which reads as "not yet". */
+function bsInstalled() {
+  try {
+    const fd = sc(S.open, cstr(BS_APP).at, 0).i32;
+    if (fd >= 0) { sc(S.close, fd); return true; }
+  } catch (e) {}
+  return false;
+}
+
+function bsBox(kind, title, sub) {
+  try { if (typeof window !== "undefined" && window.bsBox) window.bsBox(kind, title, sub); } catch (e) {}
+}
+
 /* BS: launcher, and if the page is still alive afterwards (BS Installer not started)
    stage 2 installs it from the PKG inside bs_install.bin and launches it */
 async function bsLaunch() {
@@ -1257,21 +1291,49 @@ async function bsLaunch() {
     try { if (typeof window !== "undefined" && window.bsStatus) window.bsStatus(t); } catch (e) {}
   };
   tell("BS: запуск лаунчера…");
+  bsBox("wait", "НЕ ВЫХОДИ ИЗ БРАУЗЕРА", "Запускаю BlackStation…");
   let ok = false;
   try { ok = await loadPayload(PKGQ_LAUNCHER); } catch (e) { tell("BS: лаунчер: " + (e && e.message ? e.message : e)); }
   tell(ok ? "BS: лаунчер запущен" : "BS: лаунчер НЕ запустился");
   setTimeout(async function () {
+    bsBox("wait", "НЕ ВЫХОДИ ИЗ БРАУЗЕРА", "Ставлю BS Installer. Это займёт несколько секунд…");
     for (let attempt = 1; attempt <= 2; attempt++) {
       tell("BS: загрузка установщика (" + attempt + "/2)…");
       let r = false;
       try { r = await loadPayload("bs_install.bin"); }
       catch (e) { tell("BS: установщик, ошибка: " + (e && e.message ? e.message : e)); }
-      if (r) { tell("BS: установщик запущен, жди 5 минут"); return; }
+      if (r) {
+        tell("BS: установщик запущен");
+        bsWatch();
+        return;
+      }
       tell("BS: установщик НЕ запустился" + (attempt < 2 ? ", пробую ещё раз" : ""));
       await new Promise(function (res) { setTimeout(res, 4000); });
     }
+    bsBox("err", "НЕ ПОЛУЧИЛОСЬ", "Установщик не запустился. Перезагрузи PS4 и открой хост ещё раз.");
   }, 7000);
   return ok;
+}
+
+/* Stage 2 writes the PKG to disk and hands the install to the system within a
+   couple of seconds; from then on the browser is not needed. */
+function bsWatch() {
+  let done = false, n = 0;
+  setTimeout(function () {
+    if (!done) bsBox("go", "МОЖНО ВЫХОДИТЬ", "BS Installer ставится в фоне. Ход установки: Уведомления → Загрузки.");
+  }, 8000);
+  const t = setInterval(function () {
+    n++;
+    if (bsInstalled()) {
+      done = true; clearInterval(t);
+      bsBox("ok", "ВСЁ ОК", "BS Installer установлен");
+      return;
+    }
+    if (n >= 150) {
+      clearInterval(t);
+      bsBox("go", "ПРОВЕРЬ ГЛАВНЫЙ ЭКРАН", "Если BS Installer не появился, перезагрузи PS4 и открой хост ещё раз.");
+    }
+  }, 2000);
 }
 
 /* PKG Queue: run the launcher from a page where the kernel was already patched
@@ -1308,11 +1370,37 @@ async function loadPayload(url, preloaded) {
     say("[p] mmap rwx failed, errno " + c.errno()); return false;
   }
 
+  /* BS: one native memcpy into the same rwx mapping instead of hundreds of
+     thousands of 8 byte writes. Nothing else changes: same mapping, same
+     thread start; the browser's own pages are never touched. Any doubt and
+     it falls back to the old copy below. */
+  let copied = false;
+  const mc = blob.length > 0x10000 ? bsMemcpy() : null;
+  if (mc) {
+    try {
+      const src = alloc(blob.length);
+      src.u8.set(blob);
+      c.callAddr(mc, [entry, src.at, blob.length]);
+      copied = true;
+      for (let o = 0; o + 8 <= blob.length && copied; o += 0x10000) {
+        const q = c.p.read8(plus(entry, o));
+        let lo = 0, hi = 0;
+        for (let k = 0; k < 4; k++) lo |= (blob[o + k] || 0) << (8 * k);
+        for (let k = 0; k < 4; k++) hi |= (blob[o + 4 + k] || 0) << (8 * k);
+        if ((q.low >>> 0) !== (lo >>> 0) || (q.hi >>> 0) !== (hi >>> 0)) copied = false;
+      }
+      say("[p] memcpy " + blob.length + " bytes " + (copied ? "ok" : "mismatch -- slow copy"));
+    } catch (e) {
+      copied = false;
+      say("[p] memcpy failed: " + (e && e.message ? e.message : e) + " -- slow copy");
+    }
+  }
+
   /* The write primitive moves 8 bytes a call. A 16 KB launcher is 2k calls
      and costs nothing; a stage 2 that carries a PKG is hundreds of thousands,
      and run as one unbroken task that looks to the browser like a script that
      has hung. So hand the page back between chunks. */
-  for (let o = 0; o < blob.length; o += 8) {
+  for (let o = 0; !copied && o < blob.length; o += 8) {
     let lo = 0, hi = 0;
     for (let k = 0; k < 4; k++) lo |= (blob[o + k] || 0) << (8 * k);
     for (let k = 0; k < 4; k++) hi |= (blob[o + 4 + k] || 0) << (8 * k);
@@ -2023,6 +2111,7 @@ async function attempt(ctx, opts) {
   if (!lib.base) lib = findLibByShape();
   const libc = lib.base;
   if (!libc) { say("  " + (lib.note || "libc is not mapped")); return false; }
+  STATE.libc = libc;
 
   const gad = {};
   for (const name in GADGETS) {

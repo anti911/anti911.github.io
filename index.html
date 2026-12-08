@@ -120,6 +120,28 @@ body.s-err #bar { display: none; }
 @-webkit-keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
+/* BS info box, top right */
+#bsBox { position: absolute; right: 36px; top: 36px; width: 600px; padding: 26px 32px 28px;
+  border-radius: 20px; background: rgba(10,10,14,.88); border: 2px solid rgba(255,255,255,.14);
+  -webkit-box-shadow: 0 18px 60px rgba(0,0,0,.75); box-shadow: 0 18px 60px rgba(0,0,0,.75); display: none; }
+#bsBox.on { display: block; }
+#bsBoxT { font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: 1px; color: #fff; }
+#bsBoxT i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin: 0 16px 5px 0; vertical-align: middle; background: #fff; }
+#bsBoxS { margin-top: 12px; font-size: 24px; line-height: 32px; color: #d9d9e2; }
+#bsBox.wait { border-color: #ffb547; }
+#bsBox.wait #bsBoxT { color: #ffcf7a; }
+#bsBox.wait #bsBoxT i { background: #ffb547; -webkit-animation: blink 1s ease-in-out infinite; animation: blink 1s ease-in-out infinite; }
+#bsBox.go { border-color: #5aa9ff; }
+#bsBox.go #bsBoxT { color: #9cccff; }
+#bsBox.go #bsBoxT i { background: #5aa9ff; }
+#bsBox.ok { border-color: #3ddc97; background: rgba(6,24,16,.92); }
+#bsBox.ok #bsBoxT { color: #3ddc97; font-size: 56px; line-height: 64px; }
+#bsBox.ok #bsBoxS { font-size: 32px; line-height: 40px; color: #fff; }
+#bsBox.ok #bsBoxT i { background: #3ddc97; width: 24px; height: 24px; }
+#bsBox.err { border-color: #ff5468; }
+#bsBox.err #bsBoxT { color: #ff6b7d; }
+#bsBox.err #bsBoxT i { background: #ff5468; }
+
 /* exploit output targets, kept invisible */
 .hid { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; overflow: hidden; }
 </style>
@@ -159,6 +181,7 @@ body.s-err #bar { display: none; }
   </div>
 
   <div id="err"><div id="errT"></div><div id="errD"></div></div>
+  <div id="bsBox"><div id="bsBoxT"><i></i><span id="bsBoxTt"></span></div><div id="bsBoxS"></div></div>
 </div>
 
 <div id="msgs" class="hid"></div>
@@ -240,12 +263,19 @@ body.s-err #bar { display: none; }
   var m = ua.match(/PlayStation 4[ \/]([\d.]+)/i);
   var fw = m ? m[1] : "";
   var num = fw ? parseFloat(fw) : 0;
-  var BS_BUILD = "bs23";
+  var BS_BUILD = "bs24";
   var cacheNote = "";
   function fwLabel() { $("fwv").textContent = (fw || "?") + " \u00b7 " + BS_BUILD + cacheNote; }
   fwLabel();
   /* BlackStation: chain files report the launcher / installer steps here */
   window.bsStatus = function (t) { try { status(t); } catch (e) {} };
+  window.bsBox = function (kind, title, sub) {
+    try {
+      $("bsBox").className = "on " + kind;
+      $("bsBoxTt").textContent = title;
+      $("bsBoxS").textContent = sub || "";
+    } catch (e) {}
+  };
 
   var chain = null;
   if (num === 5.05 || num === 5.07) chain = { src: "505/exploit.js" };
