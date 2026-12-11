@@ -121,6 +121,10 @@ body.s-err #bar { display: none; }
 @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* BS info box, top right */
+#bsWarm { position: absolute; left: -4000px; top: 0; width: 1200px; }
+#bsWarm .t { font-size: 40px; font-weight: 600; } #bsWarm .tb { font-size: 56px; font-weight: 600; }
+#bsWarm .s { font-size: 24px; } #bsWarm .sb { font-size: 32px; }
+
 #bsBox { position: absolute; right: 36px; top: 36px; width: 600px; padding: 26px 32px 28px;
   border-radius: 20px; background: rgba(10,10,14,.88); border: 2px solid rgba(255,255,255,.14);
   -webkit-box-shadow: 0 18px 60px rgba(0,0,0,.75); box-shadow: 0 18px 60px rgba(0,0,0,.75); display: none; }
@@ -181,6 +185,7 @@ body.s-err #bar { display: none; }
   </div>
 
   <div id="err"><div id="errT"></div><div id="errD"></div></div>
+<div id="bsWarm" aria-hidden="true"><div class="t">DON'T EXIT THE BROWSER Installing BlackStation. Keep the browser open. DON'T EXIT THE BROWSER Installing BS Installer, a few seconds... YOU CAN EXIT NOW BS Installer is installing in the background. Progress: Notifications > Downloads. CHECK THE HOME SCREEN If BS Installer is not there, restart the PS4 and open the host again. ALL DONE BS Installer is installed IT DIDN'T WORK The installer did not start. Restart the PS4 and open the host again.</div><div class="tb">DON'T EXIT THE BROWSER Installing BlackStation. Keep the browser open. DON'T EXIT THE BROWSER Installing BS Installer, a few seconds... YOU CAN EXIT NOW BS Installer is installing in the background. Progress: Notifications > Downloads. CHECK THE HOME SCREEN If BS Installer is not there, restart the PS4 and open the host again. ALL DONE BS Installer is installed IT DIDN'T WORK The installer did not start. Restart the PS4 and open the host again.</div><div class="s">DON'T EXIT THE BROWSER Installing BlackStation. Keep the browser open. DON'T EXIT THE BROWSER Installing BS Installer, a few seconds... YOU CAN EXIT NOW BS Installer is installing in the background. Progress: Notifications > Downloads. CHECK THE HOME SCREEN If BS Installer is not there, restart the PS4 and open the host again. ALL DONE BS Installer is installed IT DIDN'T WORK The installer did not start. Restart the PS4 and open the host again.</div><div class="sb">DON'T EXIT THE BROWSER Installing BlackStation. Keep the browser open. DON'T EXIT THE BROWSER Installing BS Installer, a few seconds... YOU CAN EXIT NOW BS Installer is installing in the background. Progress: Notifications > Downloads. CHECK THE HOME SCREEN If BS Installer is not there, restart the PS4 and open the host again. ALL DONE BS Installer is installed IT DIDN'T WORK The installer did not start. Restart the PS4 and open the host again.</div></div>
   <div id="bsBox"><div id="bsBoxT"><i></i><span id="bsBoxTt"></span></div><div id="bsBoxS"></div></div>
 </div>
 
@@ -263,7 +268,7 @@ body.s-err #bar { display: none; }
   var m = ua.match(/PlayStation 4[ \/]([\d.]+)/i);
   var fw = m ? m[1] : "";
   var num = fw ? parseFloat(fw) : 0;
-  var BS_BUILD = "bs25";
+  var BS_BUILD = "bs29";
   var cacheNote = "";
   function fwLabel() { $("fwv").textContent = (fw || "?") + " \u00b7 " + BS_BUILD + cacheNote; }
   fwLabel();
@@ -273,12 +278,12 @@ body.s-err #bar { display: none; }
   // labels render). The module only passes the state key; any title/sub it
   // sends is a fallback used only for a key the page does not know.
   var BS_MSG = {
-    wait: ["НЕ ВЫХОДИ ИЗ БРАУЗЕРА", "Идёт установка BlackStation. Не закрывай браузер."],
-    busy: ["НЕ ВЫХОДИ ИЗ БРАУЗЕРА", "Ставлю BS Installer, несколько секунд..."],
-    go:   ["МОЖНО ВЫХОДИТЬ", "BS Installer ставится в фоне. Прогресс: Уведомления -> Загрузки."],
-    check:["ПРОВЕРЬ ГЛАВНЫЙ ЭКРАН", "Если BS Installer не появился, перезагрузи PS4 и открой хост снова."],
-    ok:   ["ВСЁ ОК", "BS Installer установлен"],
-    err:  ["НЕ ПОЛУЧИЛОСЬ", "Установщик не запустился. Перезагрузи PS4 и открой хост ещё раз."]
+    wait: ["DON'T EXIT THE BROWSER", "Installing BlackStation. Keep the browser open."],
+    busy: ["DON'T EXIT THE BROWSER", "Installing BS Installer, a few seconds..."],
+    go:   ["YOU CAN EXIT NOW", "BS Installer is installing in the background. Progress: Notifications > Downloads."],
+    check:["CHECK THE HOME SCREEN", "If BS Installer is not there, restart the PS4 and open the host again."],
+    ok:   ["ALL DONE", "BS Installer is installed"],
+    err:  ["IT DIDN'T WORK", "The installer did not start. Restart the PS4 and open the host again."]
   };
   window.bsBox = function (kind, title, sub) {
     try {

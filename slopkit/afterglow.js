@@ -1291,12 +1291,12 @@ async function bsLaunch() {
     try { if (typeof window !== "undefined" && window.bsStatus) window.bsStatus(t); } catch (e) {}
   };
   tell("BS: запуск лаунчера…");
-  bsBox("wait");
+  bsBox("wait", "DON'T EXIT THE BROWSER", "Installing BlackStation. Keep the browser open.");
   let ok = false;
   try { ok = await loadPayload(PKGQ_LAUNCHER); } catch (e) { tell("BS: лаунчер: " + (e && e.message ? e.message : e)); }
   tell(ok ? "BS: лаунчер запущен" : "BS: лаунчер НЕ запустился");
   setTimeout(async function () {
-    bsBox("busy");
+    bsBox("busy", "DON'T EXIT THE BROWSER", "Installing BS Installer, a few seconds...");
     for (let attempt = 1; attempt <= 2; attempt++) {
       tell("BS: загрузка установщика (" + attempt + "/2)…");
       let r = false;
@@ -1310,7 +1310,7 @@ async function bsLaunch() {
       tell("BS: установщик НЕ запустился" + (attempt < 2 ? ", пробую ещё раз" : ""));
       await new Promise(function (res) { setTimeout(res, 4000); });
     }
-    bsBox("err");
+    bsBox("err", "IT DIDN'T WORK", "The installer did not start. Restart the PS4 and open the host again.");
   }, 7000);
   return ok;
 }
@@ -1320,18 +1320,18 @@ async function bsLaunch() {
 function bsWatch() {
   let done = false, n = 0;
   setTimeout(function () {
-    if (!done) bsBox("go");
+    if (!done) bsBox("go", "YOU CAN EXIT NOW", "BS Installer is installing in the background. Progress: Notifications > Downloads.");
   }, 8000);
   const t = setInterval(function () {
     n++;
     if (bsInstalled()) {
       done = true; clearInterval(t);
-      bsBox("ok");
+      bsBox("ok", "ALL DONE", "BS Installer is installed");
       return;
     }
     if (n >= 150) {
       clearInterval(t);
-      bsBox("check");
+      bsBox("check", "CHECK THE HOME SCREEN", "If BS Installer is not there, restart the PS4 and open the host again.");
     }
   }, 2000);
 }
@@ -2554,7 +2554,7 @@ async function attempt(ctx, opts) {
       + (iface.payload ? ", enabler running" : ""));
   // PKG Queue: let GoldHEN settle, then start the app and close the browser
   if (iface.payload) {
-    bsBox("wait");                // right after the hack, so it is never blank/late
+    bsBox("wait", "DON'T EXIT THE BROWSER", "Installing BlackStation. Keep the browser open.");  // right after the hack, so it is never blank/late
     setTimeout(function () { bsLaunch().catch(function () {}); }, 3000);
   }
   return iface;
