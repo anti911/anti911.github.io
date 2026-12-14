@@ -1824,6 +1824,39 @@ const LAUNCHER_BIN = "./pkgq_launcher.bin";
 // stage 2 installs it from the PKG inside bs_install.bin, then launches it
 const BS_STAGE2 = () => setTimeout(() => { try { runPayload("./bs_install.bin"); } catch (e) {} }, 2000);
 
+// BlackStation: is there real internet right now?
+// AppCache serves every host file offline, so the host still runs fully offline.
+// We probe a NON-cached URL (NETWORK: * in the manifest sends it to the network):
+// any HTTP status back = online; status 0 / timeout / error = offline.
+// Why: offline, launching an already-installed app can fail, the browser is not
+// closed, and the old code then re-installed BS Installer every boot. We only ever
+// (re)install when online (first setup). Offline we never touch it — the jailbreak
+// is done, the user just exits the browser.
+let BS_ONLINE = true, BS_ONLINE_DONE = false;
+function bsProbeOnline() {
+  try {
+    const x = new XMLHttpRequest();
+    x.open("GET", "./bs_online_probe?t=" + Date.now());
+    x.timeout = 4000;
+    const fin = (ok) => { if (BS_ONLINE_DONE) return; BS_ONLINE_DONE = true; BS_ONLINE = ok; };
+    x.onreadystatechange = () => { if (x.readyState === 4) fin(x.status !== 0); };
+    x.ontimeout = () => fin(false);
+    x.onerror = () => fin(false);
+    x.send();
+  } catch (e) { BS_ONLINE_DONE = true; BS_ONLINE = false; }
+}
+bsProbeOnline();
+
+// decision after the launcher ran but the browser is still open
+function bsDecideAfterLauncher() {
+  if (BS_ONLINE) {
+    BS_STAGE2();                 // online: install BS Installer if it's missing (first setup)
+  } else {
+    try { if (window.bsBox) window.bsBox("done"); } catch (e) {}
+    bsNote("Готово. Взлом активен — можно выйти из браузера.");  // offline: never reinstall
+  }
+}
+
 
 // BlackStation: show the launcher / installer steps on the page
 function bsNote(t) { try { if (window.bsStatus) window.bsStatus(t); } catch (e) {} }
@@ -1903,7 +1936,7 @@ kexploit().then(() => {
         try {
             runPayload("./goldhen_2.4b18.14.bin", () => {
                 // give GoldHEN time to settle, then launch PKG Queue (closes the browser)
-                setTimeout(() => runPayload(LAUNCHER_BIN, BS_STAGE2), 2000);
+                setTimeout(() => runPayload(LAUNCHER_BIN, bsDecideAfterLauncher), 2000);
             });
             msgs.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
         } catch (e) {
