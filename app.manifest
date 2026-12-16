@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# anti911 shell v4 + bs 30 + 672
+# anti911 shell v4 + bs 31 + 672 + 1404
 
 CACHE:
 ./
@@ -92,6 +92,17 @@ slopkit/patches/1400.bin
 slopkit/patches/1402.bin
 slopkit/ps4_offsets.js
 slopkit/rpc_worker.js
+1404/bs1404.js
+1404/chain_afunix.js?v=fw1404-jb2
+1404/core.js?v=10
+1404/mem.js
+1404/int64.js
+1404/ps4_offsets.js?v=fw1404_01
+1404/rpc_worker.js?v=fw1400_01
+1404/stages/01_fire_bh.js
+1404/stages/02_hen_def.js
+1404/patches/hen_1404_v2.bin
+1404/patches/1404patch.bin
 
 NETWORK:
 *
